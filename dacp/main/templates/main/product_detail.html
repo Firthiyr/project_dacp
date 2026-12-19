@@ -1,8 +1,7 @@
-
 {% extends base_template|default:'main/base.html' %}
 {% load static %}
 
-{% block title %}{{ product.name }} - Poseify{% endblock %}
+{% block title %}{{ product.name }} — FLUX{% endblock %}
 
 {% block content %}
 <div class="bg-gray-100 py-8 mb-12">
@@ -10,13 +9,13 @@
         <nav aria-label="breadcrumb">
             <ol class="flex space-x-2 text-sm text-gray-500 uppercase tracking-wider">
                 <li><a href="{% url 'main:index' %}" hx-get="{% url 'main:index' %}" hx-target="#main-content"
-                        hx-push-url="true" class="hover:text-primary transition-colors nav-link"> Home
+                        hx-push-url="true" class="hover:text-primary transition-colors nav-link"> Головна
                     </a>
                 </li>
                 <li><span>/</span></li>
                 <li><a href="{% url 'main:catalog_all' %}" hx-get="{% url 'main:catalog_all' %}"
                         hx-target="#main-content" hx-push-url="true"
-                        class="hover:text-primary transition-colors nav-link"> Catalog
+                        class="hover:text-primary transition-colors nav-link"> Каталог
                     </a>
                 </li>
                 <li><span>/</span></li>
@@ -32,35 +31,73 @@
     </div>
 </div>
 
-<div class="container mx-auto px-4 pb-24" x-data="{ activeImage: '{{ product.main_image.url }}' }">
+<div class="container mx-auto px-4 pb-24"
+    id="product-detail-root"
+    data-main-image="{% if product.main_image %}{{ product.main_image.url }}{% endif %}"
+    data-initial-size-id="{% if default_size %}{{ default_size.id }}{% endif %}"
+    data-initial-stock="{% if default_size %}{{ default_size.stock }}{% else %}0{% endif %}"
+    x-data="{
+        activeImage: $el.dataset.mainImage || '',
+        selectedSizeId: $el.dataset.initialSizeId || '',
+        selectedStock: parseInt($el.dataset.initialStock || '0', 10),
+        quantity: 1,
+        selectSize(id, stock) {
+            this.selectedSizeId = String(id);
+            this.selectedStock = parseInt(stock || '0', 10);
+            if (this.selectedStock <= 0) {
+                this.quantity = 1;
+            } else if (this.quantity > this.selectedStock) {
+                this.quantity = this.selectedStock;
+            } else if (!this.quantity || this.quantity < 1) {
+                this.quantity = 1;
+            }
+            const err = document.getElementById('size-error');
+            if (err) err.classList.add('hidden');
+        },
+        clampQuantity() {
+            if (this.selectedStock <= 0) {
+                this.quantity = 1;
+                return;
+            }
+            const parsed = parseInt(this.quantity, 10);
+            if (isNaN(parsed) || parsed < 1) {
+                this.quantity = 1;
+            } else if (parsed > this.selectedStock) {
+                this.quantity = this.selectedStock;
+            } else {
+                this.quantity = parsed;
+            }
+        }
+    }">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
 
         <div class="space-y-4">
             <div class="relative overflow-hidden bg-gray-100 aspect-[3/4] group">
+                {% if product.main_image %}
                 <img :src="activeImage"
                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     alt="{{ product.name }}">
-
-                <div class="absolute top-4 right-4">
-                    <button
-                        class="w-10 h-10 bg-white text-dark rounded-full shadow hover:bg-primary hover:text-white transition-colors flex items-center justify-center">
-                        <i class="fa-solid fa-expand"></i>
-                    </button>
-                </div>
+                {% else %}
+                <div class="w-full h-full flex items-center justify-center text-gray-400">Немає фото</div>
+                {% endif %}
             </div>
 
-            {% if product.images.all %}
+            {% if product.images.all and product.main_image %}
             <div class="flex space-x-4 overflow-x-auto pb-2">
-                <button @click="activeImage = '{{ product.main_image.url }}'"
+                <button type="button"
+                    data-image-url="{{ product.main_image.url }}"
+                    @click="activeImage = $el.dataset.imageUrl"
                     class="w-24 aspect-[3/4] flex-shrink-0 border-2 transition-colors overflow-hidden"
-                    :class="activeImage === '{{ product.main_image.url }}' ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'">
+                    :class="activeImage === $el.dataset.imageUrl ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'">
                     <img src="{{ product.main_image.url }}" class="w-full h-full object-cover" alt="Main">
                 </button>
 
                 {% for img in product.images.all %}
-                <button @click="activeImage = '{{ img.image.url }}'"
+                <button type="button"
+                    data-image-url="{{ img.image.url }}"
+                    @click="activeImage = $el.dataset.imageUrl"
                     class="w-24 aspect-[3/4] flex-shrink-0 border-2 transition-colors overflow-hidden"
-                    :class="activeImage === '{{ img.image.url }}' ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'">
+                    :class="activeImage === $el.dataset.imageUrl ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'">
                     <img src="{{ img.image.url }}" class="w-full h-full object-cover" alt="View {{ forloop.counter }}">
                 </button>
                 {% endfor %}
@@ -73,11 +110,19 @@
             </span>
             <h1 class="text-4xl lg:text-5xl font-heading font-bold text-dark mb-4">{{ product.name }}</h1>
 
-            <div class="flex items-center space-x-6 mb-6 border-b border-gray-200 pb-6">
-                <span class="text-3xl font-bold text-dark">UAH{{ product.price }}</span>
+            <div class="flex items-center flex-wrap gap-4 mb-6 border-b border-gray-200 pb-6">
+                <span class="text-3xl font-bold text-dark">{{ product.price }} грн</span>
 
-                <span class="text-sm px-3 py-1 bg-green-100 text-green-700 rounded-full font-medium">
-                    In Stock
+                <span id="stock-status-badge"
+                    class="text-sm px-3 py-1 rounded-full font-medium {% if default_size and default_size.stock > 0 %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}"
+                    :class="selectedStock > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                    x-text="selectedStock > 0 ? 'В наявності' : 'Немає в наявності'">
+                    {% if default_size and default_size.stock > 0 %}В наявності{% else %}Немає в наявності{% endif %}
+                </span>
+
+                <span id="stock-count" class="text-sm text-gray-500"
+                    x-text="selectedStock > 0 ? ('Доступно: ' + selectedStock + ' шт.') : '0 в наявності'">
+                    {% if default_size and default_size.stock > 0 %}Доступно: {{ default_size.stock }} шт.{% else %}0 в наявності{% endif %}
                 </span>
             </div>
 
@@ -87,10 +132,10 @@
 
             <div class="space-y-8">
                 <div>
-                    <h5 class="font-heading font-bold text-dark uppercase mb-3">Color</h5>
+                    <h5 class="font-heading font-bold text-dark uppercase mb-3">Колір</h5>
                     <div class="flex items-center space-x-2">
                         <span class="w-6 h-6 rounded-full border border-gray-300 shadow-sm"
-                            style="background-color: {{ product.color|default:'gray' }};"
+                            style="background-color: {{ product.color_hex }};"
                             title="{{ product.color }}"></span>
                         <span class="text-gray-600">{{ product.color }}</span>
                     </div>
@@ -98,58 +143,77 @@
 
                 <div>
                     <div class="flex justify-between items-center mb-3">
-                        <h5 class="font-heading font-bold text-dark uppercase">Select Size</h5>
-                        <a href="#" class="text-xs text-gray-400 hover:text-primary underline">Size Guide</a>
+                        <h5 class="font-heading font-bold text-dark uppercase">Оберіть розмір</h5>
                     </div>
 
                     <div class="flex flex-wrap gap-3" id="size-container">
-                        {% for ps in product.product_sizes.all %}
-                        {% if ps.stock > 0 %}
-                        <label class="cursor-pointer relative group">
-                            <input type="radio" name="size_id" value="{{ ps.id }}" class="peer sr-only size-radio">
+                        {% for ps in product_sizes %}
+                        <label class="cursor-pointer relative group" {% if ps.stock == 0 %}title="Немає в наявності"{% endif %}>
+                            <input type="radio"
+                                name="size_id"
+                                value="{{ ps.id }}"
+                                data-stock="{{ ps.stock }}"
+                                class="peer sr-only size-radio"
+                                {% if default_size and default_size.id == ps.id %}checked{% endif %}
+                                :checked="selectedSizeId === '{{ ps.id }}'"
+                                @change="selectSize($el.value, $el.dataset.stock)">
+                            {% if ps.stock > 0 %}
                             <div
                                 class="w-12 h-12 flex items-center justify-center border border-gray-300 text-dark font-medium group-hover:border-primary peer-checked:bg-dark peer-checked:text-white peer-checked:border-dark transition-all shadow-sm">
                                 {{ ps.size.name }}
                             </div>
-                        </label>
-                        {% else %}
-                        <div class="w-12 h-12 flex items-center justify-center border border-gray-100 bg-gray-50 text-gray-300 font-medium cursor-not-allowed relative overflow-hidden"
-                            title="Out of Stock">
-                            {{ ps.size.name }}
-                            <div class="absolute inset-0 flex items-center justify-center">
-                                <div class="w-full h-[1px] bg-gray-300 rotate-45"></div>
+                            {% else %}
+                            <div
+                                class="w-12 h-12 flex items-center justify-center border border-gray-200 bg-gray-50 text-gray-400 font-medium relative overflow-hidden peer-checked:border-red-500 peer-checked:text-red-600 transition-all">
+                                {{ ps.size.name }}
+                                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                    <div class="w-full h-[1px] bg-gray-300 rotate-45"></div>
+                                </div>
                             </div>
-                        </div>
-                        {% endif %}
+                            {% endif %}
+                        </label>
                         {% empty %}
-                        <p class="text-sm text-red-500">No sizes available.</p>
+                        <p class="text-sm text-red-500">Немає доступних розмірів.</p>
                         {% endfor %}
                     </div>
-                    <p id="size-error" class="text-red-500 text-sm mt-2 hidden">Please select a size first.</p>
+                    <p id="size-error" class="text-red-500 text-sm mt-2 hidden">Спочатку оберіть розмір.</p>
                 </div>
 
                 <div class="flex space-x-4 pt-4">
                     <div class="w-32">
-                        <input type="number" id="quantity" value="1" min="1"
-                            class="w-full h-12 border border-dark text-center font-bold focus:outline-none focus:bg-gray-50">
+                        <input type="number"
+                            id="quantity"
+                            value="1"
+                            min="1"
+                            max="{% if default_size and default_size.stock > 0 %}{{ default_size.stock }}{% else %}0{% endif %}"
+                            :max="selectedStock > 0 ? selectedStock : 0"
+                            x-model.number="quantity"
+                            @input="clampQuantity()"
+                            @blur="clampQuantity()"
+                            {% if not default_size or default_size.stock <= 0 %}disabled{% endif %}
+                            :disabled="selectedStock <= 0"
+                            class="w-full h-12 border border-dark text-center font-bold focus:outline-none focus:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed">
                     </div>
 
-                    <button type="button" onclick="addToCart()"
-                        class="flex-1 bg-primary text-white h-12 font-bold uppercase tracking-wider hover:bg-dark transition-colors duration-300 flex items-center justify-center space-x-2">
+                    <button type="button" id="add-to-cart-btn"
+                        data-add-url="{% url 'cart:add_to_cart' product.slug %}"
+                        data-cart-modal-url="{% url 'cart:cart_modal' %}"
+                        onclick="addToCart()"
+                        {% if not default_size or default_size.stock <= 0 %}disabled{% endif %}
+                        :disabled="!selectedSizeId || selectedStock <= 0"
+                        :class="(!selectedSizeId || selectedStock <= 0) ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-primary text-white hover:bg-dark'"
+                        class="flex-1 h-12 font-bold uppercase tracking-wider transition-colors duration-300 flex items-center justify-center space-x-2 {% if not default_size or default_size.stock <= 0 %}bg-gray-300 text-gray-500 cursor-not-allowed{% else %}bg-primary text-white hover:bg-dark{% endif %}">
                         <i class="fa fa-shopping-cart"></i>
-                        <span>Add to Cart</span>
-                    </button>
-
-                    <button type="button"
-                        class="w-12 h-12 border border-gray-300 flex items-center justify-center text-gray-400 hover:text-red-500 hover:border-red-500 transition-colors">
-                        <i class="fa fa-heart"></i>
+                        <span x-text="selectedStock > 0 ? 'Додати в кошик' : 'Немає в наявності'">
+                            {% if default_size and default_size.stock > 0 %}Додати в кошик{% else %}Немає в наявності{% endif %}
+                        </span>
                     </button>
                 </div>
             </div>
 
             <div class="mt-8 pt-8 border-t border-gray-200 text-sm text-gray-500 space-y-2">
-                <p><span class="font-bold text-dark">SKU:</span> #POS-{{ product.id }}</p>
-                <p><span class="font-bold text-dark">Category:</span> {{ product.category.name }}</p>
+                <p><span class="font-bold text-dark">Артикул:</span> #FLUX-{{ product.id }}</p>
+                <p><span class="font-bold text-dark">Категорія:</span> {{ product.category.name }}</p>
             </div>
         </div>
     </div>
@@ -159,21 +223,25 @@
 <div class="bg-gray-50 py-24">
     <div class="container mx-auto px-4">
         <div class="text-center mb-16">
-            <h5 class="text-primary font-bold uppercase tracking-widest mb-2">You May Also Like</h5>
-            <h2 class="text-4xl font-heading font-bold text-dark uppercase">Related Products</h2>
+            <h5 class="text-primary font-bold uppercase tracking-widest mb-2">Вам також може сподобатися</h5>
+            <h2 class="text-4xl font-heading font-bold text-dark uppercase">Схожі товари</h2>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {% for related in related_products %}
             <div class="group bg-white shadow-sm hover:shadow-lg transition-shadow duration-300">
                 <div class="relative overflow-hidden aspect-[3/4] bg-gray-200">
+                    {% if related.main_image %}
                     <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                         src="{{ related.main_image.url }}" alt="{{ related.name }}">
+                    {% else %}
+                    <div class="w-full h-full flex items-center justify-center text-gray-400">Немає фото</div>
+                    {% endif %}
                     <div
                         class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                         <a href="{% url 'main:product_detail' related.slug %}"
                             class="bg-white text-dark px-6 py-2 rounded-full font-bold text-sm hover:bg-primary hover:text-white transition-colors transform translate-y-4 group-hover:translate-y-0 duration-300">
-                            View Details
+                            Детальніше
                         </a>
                     </div>
                 </div>
@@ -182,7 +250,7 @@
                         <a href="{% url 'main:product_detail' related.slug %}"
                             class="hover:text-primary transition-colors">{{ related.name }}</a>
                     </h5>
-                    <p class="text-primary font-bold">${{ related.price }}</p>
+                    <p class="text-primary font-bold">{{ related.price }} грн</p>
                 </div>
             </div>
             {% endfor %}
@@ -193,40 +261,50 @@
 
 <script>
     function addToCart() {
-        const productSlug = '{{ product.slug }}'
+        const addBtn = document.getElementById('add-to-cart-btn')
+        const addUrl = addBtn ? addBtn.dataset.addUrl : ''
+        const cartModalUrl = addBtn ? addBtn.dataset.cartModalUrl : ''
         const quantityInput = document.getElementById('quantity')
         const errorMsg = document.getElementById('size-error')
 
-        // Find the selected radio button
         const selectedRadio = document.querySelector('input[name="size_id"]:checked')
 
-        // Error reset
         errorMsg.classList.add('hidden')
+        errorMsg.textContent = 'Спочатку оберіть розмір.'
 
-        // Size selection check
         if (!selectedRadio) {
             errorMsg.classList.remove('hidden')
-            // Shaking animation to attract attention
             return
         }
 
+        const maxStock = parseInt(selectedRadio.dataset.stock || '0', 10)
+        if (maxStock <= 0) {
+            errorMsg.textContent = 'Обраного розміру немає в наявності.'
+            errorMsg.classList.remove('hidden')
+            return
+        }
+
+        const quantity = Math.min(Math.max(parseInt(quantityInput.value || '1', 10) || 1, 1), maxStock)
+        quantityInput.value = quantity
+
         const sizeId = selectedRadio.value
-        const quantity = quantityInput.value
+        const csrfToken = (typeof window.getCookie === 'function' ? window.getCookie('csrftoken') : null)
+            || document.querySelector('meta[name="csrf-token"]')?.content
+            || ''
 
         let formData = new FormData()
         formData.append('size_id', sizeId)
         formData.append('quantity', quantity)
 
-        fetch(`{% url 'cart:add_to_cart' product.slug %}`, {
+        fetch(addUrl, {
             method: 'POST',
             body: formData,
             headers: {
-                'X-CSRFToken': '{{ csrf_token }}',
+                'X-CSRFToken': csrfToken,
                 'HX-Request': 'true'
             }
         })
             .then(response => {
-                // If server has redirected (usually with HTMX),  follow it
                 if (response.redirected) {
                     window.location.href = response.url
                     return
@@ -234,26 +312,20 @@
                 return response.json()
             })
             .then(data => {
+                if (!data) return
                 if (data.error) {
-                    // Showing an error
                     alert(data.error)
                 } else {
-                    // Display a notification (Toast) via a global event
                     window.dispatchEvent(new CustomEvent('show-notification', {
-                        detail: data.message || "Added to cart!"
+                        detail: data.message || "Товар додано в кошик!"
                     }))
 
-                    // Refresh the contents of the basket via an HTMX request
-                    htmx.ajax('GET', '{% url "cart:cart_modal" %}', {
+                    htmx.ajax('GET', cartModalUrl, {
                         target: '#cart-content',
                         swap: 'innerHTML'
                     })
 
-                    // Open the basket curtain
                     window.dispatchEvent(new CustomEvent('open-cart'))
-
-                    // Update the number on the basket (if the server has returned a new number)
-                    // (HTMX will do this itself via OOB, but just for safe)
                 }
             })
             .catch(error => {

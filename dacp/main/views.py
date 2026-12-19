@@ -1,8 +1,25 @@
+from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 from django.shortcuts import get_object_or_404
 from django.views.generic import TemplateView, DetailView
 from django.template.response import TemplateResponse
 from django.db.models import Q
 from .models import Category, Product, Size, Banner
+
+
+def _parse_price_param(value):
+    if value is None:
+        return None
+    cleaned = str(value).strip().replace(",", ".")
+    if not cleaned:
+        return None
+    try:
+        parsed = Decimal(cleaned)
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    if not parsed.is_finite() or parsed < 0:
+        return None
+    return parsed
 
 
 class IndexView(TemplateView):
@@ -61,7 +78,8 @@ class CatalogView(TemplateView):
         "min_price": lambda queryset, value: queryset.filter(price__gte=value),
         "max_price": lambda queryset, value: queryset.filter(price__lte=value),
         "size": lambda queryset, value: queryset.filter(
-            product_sizes__size__name=value
+            product_sizes__size__name=value,
+            product_sizes__stock__gt=0,
         ),
     }
 
@@ -92,21 +110,42 @@ class CatalogView(TemplateView):
 
         filter_params = {}
         for param, filter_func in self.FILTER_MAPPING.items():
-            value = self.request.GET.get(param)
-            if value:
-                products = filter_func(products, value).distinct()
-                filter_params[param] = value
+            raw_value = self.request.GET.get(param)
+            if raw_value:
+                if param in ("min_price", "max_price"):
+                    parsed_price = _parse_price_param(raw_value)
+                    if parsed_price is not None:
+                        products = filter_func(products, parsed_price).distinct()
+                        filter_params[param] = str(parsed_price)
+                    else:
+                        filter_params[param] = ""
+                else:
+                    products = filter_func(products, raw_value).distinct()
+                    filter_params[param] = raw_value
             else:
                 filter_params[param] = ""
 
         filter_params["q"] = query or ""
+        current_sort = sort_by if sort_by in ("newest", "price_low", "price_high") else "newest"
+        filter_params["sort"] = sort_by if sort_by in ("newest", "price_low", "price_high") else ""
+
+        preserved_items = {}
+        for key in ("q", "min_price", "max_price", "size", "color", "sort"):
+            val = filter_params.get(key)
+            if val:
+                preserved_items[key] = val
+
+        preserved_no_size = {k: v for k, v in preserved_items.items() if k != "size"}
 
         context.update(
             {
                 "categories": categories,
                 "products": products,
                 "current_category": current_category,
+                "current_sort": current_sort,
                 "filter_params": filter_params,
+                "preserved_query": urlencode(preserved_items),
+                "preserved_query_no_size": urlencode(preserved_no_size),
                 "sizes": Size.objects.all(),
                 "search_query": query or "",
             }
@@ -153,11 +192,21 @@ class ProductDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         product = self.get_object()
+        product_sizes = list(product.product_sizes.select_related("size").order_by("id"))
+        total_stock = sum(ps.stock for ps in product_sizes)
+        default_size = next(
+            (ps for ps in product_sizes if ps.stock > 0),
+            product_sizes[0] if product_sizes else None,
+        )
         context["categories"] = Category.objects.all()
         context["related_products"] = Product.objects.filter(
             category=product.category
         ).exclude(id=product.id)[:4]
         context["current_category"] = product.category
+        context["product_sizes"] = product_sizes
+        context["total_stock"] = total_stock
+        context["in_stock"] = total_stock > 0
+        context["default_size"] = default_size
         return context
 
     def get(self, request, *args, **kwargs):

@@ -48,13 +48,13 @@
     </div>
     {% empty %}
     <div class="absolute inset-0 block">
-        <img class="w-full h-full object-cover opacity-70" src="{% static 'img/carousel-1.jpg' %}" alt="Default Banner">
+        <img class="w-full h-full object-cover opacity-70" src="{% static 'img/about-hero.jpg' %}" alt="FLUX">
         <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/40"></div>
         <div class="absolute inset-0 flex flex-col items-center justify-center text-center z-10 px-4">
             <h1 class="text-white text-5xl md:text-7xl lg:text-8xl font-heading font-bold mb-6">
-                Poseify
+                FLUX
             </h1>
-            <p class="text-gray-100 text-lg mb-10">Welcome to our store</p>
+            <p class="text-gray-100 text-lg mb-10">Ласкаво просимо до нашого магазину</p>
         </div>
     </div>
     {% endfor %}
@@ -74,7 +74,7 @@
 <section class="py-24 bg-white">
     <div class="container mx-auto px-4">
         <div class="text-center mb-16">
-            <h2 class="text-3xl md:text-4xl font-heading font-bold text-dark uppercase tracking-wide">Collections</h2>
+            <h2 class="text-3xl md:text-4xl font-heading font-bold text-dark uppercase tracking-wide">Колекції</h2>
             <div class="w-16 h-1 bg-primary mx-auto mt-4"></div>
         </div>
         
@@ -93,7 +93,7 @@
                 <div class="absolute inset-0 flex flex-col justify-end p-10 z-10">
                     
                     <div class="absolute top-8 right-8 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 group-hover:text-primary transition-colors">
-                        {{ category.products.count }} Items
+                        Товарів: {{ category.products.count }}
                     </div>
 
                     <h3 class="text-3xl font-heading font-bold text-dark uppercase tracking-wide mb-4 transition-transform duration-500 group-hover:-translate-y-2">
@@ -103,7 +103,7 @@
                     <div class="w-12 h-0.5 bg-gray-300 mb-6 group-hover:w-24 group-hover:bg-primary transition-all duration-500 ease-out"></div>
 
                     <div class="flex items-center text-xs font-bold uppercase tracking-[0.15em] text-gray-500 group-hover:text-dark transition-colors duration-300">
-                        <span>View Collection</span>
+                        <span>Переглянути колекцію</span>
                         <i class="fa fa-arrow-right ml-3 transform group-hover:translate-x-2 transition-transform duration-300 text-primary"></i>
                     </div>
                 </div>
@@ -117,7 +117,7 @@
     <div class="container mx-auto px-4">
         <div class="flex flex-col md:flex-row justify-between items-end mb-12">
             <div class="mb-4 md:mb-0">
-                <h2 class="text-3xl md:text-4xl font-heading font-bold text-dark uppercase tracking-wide">New Arrivals</h2>
+                <h2 class="text-3xl md:text-4xl font-heading font-bold text-dark uppercase tracking-wide">Новинки</h2>
                 <div class="w-16 h-1 bg-primary mt-4"></div>
             </div>
             <a href="{% url 'main:catalog_all' %}" 
@@ -126,7 +126,7 @@
                hx-push-url="true"
                hx-swap="innerHTML"
                class="text-dark font-bold uppercase hover:text-primary transition-colors text-sm flex items-center group">
-                View All <i class="fa fa-arrow-right ml-2 transform group-hover:translate-x-1 transition-transform"></i>
+                Усі товари <i class="fa fa-arrow-right ml-2 transform group-hover:translate-x-1 transition-transform"></i>
             </a>
         </div>
 
@@ -137,7 +137,7 @@
                     {% if product.main_image %}
                     <img src="{{ product.main_image.url }}" alt="{{ product.name }}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
                     {% else %}
-                    <div class="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
+                    <div class="w-full h-full flex items-center justify-center text-gray-400">Немає фото</div>
                     {% endif %}
                     
                     <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
@@ -151,7 +151,7 @@
                         </a>
                     </div>
                     
-                    <div class="absolute top-4 left-4 bg-white/90 text-dark text-[10px] font-bold px-2 py-1 uppercase tracking-wider backdrop-blur-sm">New</div>
+                    <div class="absolute top-4 left-4 bg-white/90 text-dark text-[10px] font-bold px-2 py-1 uppercase tracking-wider backdrop-blur-sm">Новинка</div>
                 </div>
                 
                 <div class="p-4 text-center">
@@ -165,11 +165,11 @@
                             {{ product.name }}
                         </a>
                     </h3>
-                    <p class="text-primary font-bold">${{ product.price }}</p>
+                    <p class="text-primary font-bold">{{ product.price }} грн</p>
                 </div>
             </div>
             {% empty %}
-            <div class="col-span-4 text-center text-gray-500 py-10">No new arrivals at the moment.</div>
+            <div class="col-span-4 text-center text-gray-500 py-10">Новинок поки немає.</div>
             {% endfor %}
         </div>
         
@@ -180,7 +180,7 @@
                hx-push-url="true"
                hx-swap="innerHTML"
                class="inline-block border border-dark text-dark px-8 py-3 text-sm font-bold uppercase hover:bg-dark hover:text-white transition-colors">
-                View All Products
+                Усі товари
             </a>
         </div>
     </div>
@@ -189,14 +189,14 @@
 <section class="py-24 bg-dark text-white relative overflow-hidden">
     <div class="absolute inset-0 opacity-30 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]"></div>
     <div class="container mx-auto px-4 text-center relative z-10 max-w-3xl">
-        <h5 class="text-primary font-bold uppercase tracking-widest mb-4 animate__animated animate__fadeIn">The Philosophy</h5>
+        <h5 class="text-primary font-bold uppercase tracking-widest mb-4 animate__animated animate__fadeIn">Наша філософія</h5>
         <h2 class="text-3xl md:text-5xl font-heading font-bold uppercase mb-6 leading-tight">
-            Redefining Style for the Modern Era
+            Новий погляд на сучасний стиль
         </h2>
         <p class="text-gray-400 text-lg mb-10 leading-relaxed">
-            We believe that fashion is more than just clothing—it's a statement. 
-            Our collections are crafted with precision, passion, and a commitment to quality 
-            that stands the test of time.
+            Ми віримо, що мода — це більше, ніж просто одяг. 
+            Наші колекції створені з точністю, пристрастю та увагою до якості, 
+            яка витримує випробування часом.
         </p>
         
         <a href="{% url 'main:about' %}" 
@@ -205,7 +205,7 @@
            hx-push-url="true"
            hx-swap="innerHTML scroll:top" 
            class="inline-block bg-primary text-white px-10 py-4 text-sm font-bold uppercase tracking-widest hover:bg-white hover:text-dark transition-colors duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
-            Read Our Story
+            Наша історія
         </a>
     </div>
 </section>

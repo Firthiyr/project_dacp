@@ -35,7 +35,9 @@ class Order(models.Model):
         max_length=26, choices=PAYMENT_PROVIDER_CHOICES, null=True, blank=True
     )
     # Унікальний ключ який генерується при оплаті для перевірки
-    stripe_payment_intent_id = models.CharField(max_length=255, blank=True, null=True)
+    stripe_payment_intent_id = models.CharField(
+        max_length=255, blank=True, null=True, unique=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,13 +1,13 @@
 {% extends base_template|default:"main/base.html" %}
 {% load static %}
 
-{% block title %}Catalog - Poseify{% endblock %}
+{% block title %}Каталог — FLUX{% endblock %}
 
 {% block content %}
-    <div class="relative bg-dark py-24 mb-12 bg-cover bg-center" style="background-image: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url("{% static "img/carousel-1.jpg" %}");">
+    <div class="relative bg-dark py-24 mb-12 bg-cover bg-center" style="background-image: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('{% static 'img/about-hero.jpg' %}');">
         <div class="container mx-auto px-4 text-center">
             <h1 class="text-5xl font-heading font-bold text-white uppercase mb-4 animate__animated animate__slideInDown">
-                Our Collection
+                Наша колекція
             </h1>
             <nav aria-label="breadcrumb" class="animate__animated animate__slideInDown">
                 <ol class="flex justify-center space-x-2 text-sm text-gray-400 uppercase tracking-wider">
@@ -16,10 +16,10 @@
                            hx-get="{% url "main:index" %}" 
                            hx-target="#main-content" 
                            hx-push-url="true"
-                           class="hover:text-primary transition-colors nav-link">Home</a>
+                           class="hover:text-primary transition-colors nav-link">Головна</a>
                     </li>
                     <li><span class="text-gray-500">/</span></li>
-                    <li class="text-primary font-semibold" aria-current="page">Catalog</li>
+                    <li class="text-primary font-semibold" aria-current="page">Каталог</li>
                 </ol>
             </nav>
         </div>
@@ -30,7 +30,7 @@
         <div class="lg:hidden mb-6">
             <button @click="showFilters = true" 
                     class="w-full flex items-center justify-center gap-2 bg-white border border-dark text-dark px-4 py-3 uppercase text-sm font-bold hover:bg-dark hover:text-white transition-colors">
-                <i class="fa fa-sliders"></i> Filter Products
+                <i class="fa fa-sliders"></i> Фільтри товарів
             </button>
         </div>
 
@@ -46,20 +46,26 @@
                 :class="showFilters ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
                 
                 <div class="flex justify-between items-center lg:hidden mb-6 border-b border-gray-100 pb-4">
-                    <h4 class="font-heading font-bold text-xl uppercase">Filters</h4>
+                    <h4 class="font-heading font-bold text-xl uppercase">Фільтри</h4>
                     <button @click="showFilters = false" class="text-gray-400 hover:text-dark">
                         <i class="fa fa-times text-xl"></i>
                     </button>
                 </div>
                 
                 <div class="bg-white p-6 shadow-sm border border-gray-100">
-                    <h4 class="font-heading font-bold text-xl mb-4 uppercase">Search</h4>
-                    <form hx-get="{% url "main:catalog_all" %}" 
+                    <h4 class="font-heading font-bold text-xl mb-4 uppercase">Пошук</h4>
+                    <form hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}" 
                           hx-target="#main-content" 
                           hx-push-url="true"
                           hx-swap="innerHTML" 
                           class="relative"
-                          @submit="showFilters = false"> <input type="text" name="q" value="{{ search_query }}" placeholder="Keyword..." 
+                          @submit="showFilters = false">
+                        {% if filter_params.min_price %}<input type="hidden" name="min_price" value="{{ filter_params.min_price }}">{% endif %}
+                        {% if filter_params.max_price %}<input type="hidden" name="max_price" value="{{ filter_params.max_price }}">{% endif %}
+                        {% if filter_params.size %}<input type="hidden" name="size" value="{{ filter_params.size }}">{% endif %}
+                        {% if filter_params.color %}<input type="hidden" name="color" value="{{ filter_params.color }}">{% endif %}
+                        {% if filter_params.sort %}<input type="hidden" name="sort" value="{{ filter_params.sort }}">{% endif %}
+                        <input type="text" name="q" value="{{ search_query }}" placeholder="Ключове слово..." 
                                class="w-full bg-gray-50 border border-gray-200 p-3 pr-10 focus:outline-none focus:border-primary transition-colors">
                         <button type="submit" class="absolute right-3 top-3.5 text-gray-400 hover:text-primary">
                             <i class="fa fa-search"></i>
@@ -68,23 +74,23 @@
                 </div>
 
                 <div class="bg-white p-6 shadow-sm border border-gray-100">
-                    <h4 class="font-heading font-bold text-xl mb-4 uppercase">Categories</h4>
+                    <h4 class="font-heading font-bold text-xl mb-4 uppercase">Категорії</h4>
                     <ul class="space-y-3">
                         <li>
-                            <a href="{% url "main:catalog_all" %}" 
-                               hx-get="{% url "main:catalog_all" %}" 
+                            <a href="{% url 'main:catalog_all' %}{% if preserved_query %}?{{ preserved_query }}{% endif %}" 
+                               hx-get="{% url 'main:catalog_all' %}{% if preserved_query %}?{{ preserved_query }}{% endif %}" 
                                hx-target="#main-content" 
                                hx-push-url="true"
                                hx-swap="innerHTML"
                                @click="showFilters = false"
                                class="flex justify-between items-center group {% if not current_category %}text-primary font-bold{% else %}text-gray-600{% endif %}">
-                                <span class="group-hover:text-primary transition-colors">All Products</span>
+                                <span class="group-hover:text-primary transition-colors">Усі товари</span>
                             </a>
                         </li>
                         {% for category in categories %}
                         <li>
-                            <a href="{% url "main:catalog" category.slug %}" 
-                               hx-get="{% url "main:catalog" category.slug %}" 
+                            <a href="{% url 'main:catalog' category.slug %}{% if preserved_query %}?{{ preserved_query }}{% endif %}" 
+                               hx-get="{% url 'main:catalog' category.slug %}{% if preserved_query %}?{{ preserved_query }}{% endif %}" 
                                hx-target="#main-content" 
                                hx-push-url="true"
                                @click="showFilters = false"
@@ -98,43 +104,46 @@
                 </div>
 
                 <div class="bg-white p-6 shadow-sm border border-gray-100">
-                    <h4 class="font-heading font-bold text-xl mb-4 uppercase">Filter by Price</h4>
-                    <form hx-get="{% if current_category %}{% url "main:catalog" current_category.slug %}{% else %}{% url "main:catalog_all" %}{% endif %}"
+                    <h4 class="font-heading font-bold text-xl mb-4 uppercase">Ціна (грн)</h4>
+                    <form hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}"
                           hx-target="#main-content"
                           hx-push-url="true"
                           hx-swap="innerHTML"
                           @submit="showFilters = false">
                         
                         {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+                        {% if filter_params.size %}<input type="hidden" name="size" value="{{ filter_params.size }}">{% endif %}
+                        {% if filter_params.color %}<input type="hidden" name="color" value="{{ filter_params.color }}">{% endif %}
+                        {% if filter_params.sort %}<input type="hidden" name="sort" value="{{ filter_params.sort }}">{% endif %}
                         
                         <div class="flex items-center space-x-2 mb-4">
-                            <input type="number" name="min_price" value="{{ filter_params.min_price }}" placeholder="Min" class="w-1/2 p-2 border border-gray-200 text-sm focus:border-primary outline-none">
+                            <input type="number" name="min_price" value="{{ filter_params.min_price }}" placeholder="Від" class="w-1/2 p-2 border border-gray-200 text-sm focus:border-primary outline-none">
                             <span class="text-gray-400">-</span>
-                            <input type="number" name="max_price" value="{{ filter_params.max_price }}" placeholder="Max" class="w-1/2 p-2 border border-gray-200 text-sm focus:border-primary outline-none">
+                            <input type="number" name="max_price" value="{{ filter_params.max_price }}" placeholder="До" class="w-1/2 p-2 border border-gray-200 text-sm focus:border-primary outline-none">
                         </div>
-                        <button type="submit" class="w-full bg-dark text-white py-2 text-sm uppercase hover:bg-primary transition-colors">Apply</button>
+                        <button type="submit" class="w-full bg-dark text-white py-2 text-sm uppercase hover:bg-primary transition-colors">Застосувати</button>
                     </form>
                 </div>
 
                 <div class="bg-white p-6 shadow-sm border border-gray-100">
-                    <h4 class="font-heading font-bold text-xl mb-4 uppercase">Sizes</h4>
+                    <h4 class="font-heading font-bold text-xl mb-4 uppercase">Розміри</h4>
                     <div class="flex flex-wrap gap-2">
-                        <a href="?size=" 
-                           hx-get="{% if current_category %}{% url "main:catalog" current_category.slug %}{% else %}{% url "main:catalog_all" %}{% endif %}"
-                           hx-vals="{"size": ""}"
+                        <a href="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}{% if preserved_query_no_size %}?{{ preserved_query_no_size }}{% endif %}" 
+                           hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}{% if preserved_query_no_size %}?{{ preserved_query_no_size }}{% endif %}"
                            hx-target="#main-content"
                            hx-push-url="true"
                            hx-swap="innerHTML"
                            @click="showFilters = false"
-                           class="px-3 py-1 border border-gray-200 text-sm text-gray-600 hover:border-primary hover:text-primary transition-colors cursor-pointer">
-                           All
+                           class="px-3 py-1 border {% if not filter_params.size %}border-primary bg-primary text-white{% else %}border-gray-200 text-gray-600{% endif %} text-sm hover:border-primary hover:text-primary transition-colors cursor-pointer">
+                           Всі
                         </a>
 
                         {% for size in sizes %}
-                        <a href="?size={{ size.name }}" 
-                           hx-get="{% if current_category %}{% url "main:catalog" current_category.slug %}{% else %}{% url "main:catalog_all" %}{% endif %}?size={{ size.name }}"
+                        <a href="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}?{% if preserved_query_no_size %}{{ preserved_query_no_size }}&{% endif %}size={{ size.name|urlencode }}" 
+                           hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}?{% if preserved_query_no_size %}{{ preserved_query_no_size }}&{% endif %}size={{ size.name|urlencode }}"
                            hx-target="#main-content"
                            hx-push-url="true"
+                           hx-swap="innerHTML"
                            @click="showFilters = false"
                            class="px-3 py-1 border {% if filter_params.size == size.name %}border-primary bg-primary text-white{% else %}border-gray-200 text-gray-600{% endif %} text-sm hover:border-primary hover:text-primary transition-colors cursor-pointer">
                             {{ size.name }}
@@ -149,21 +158,28 @@
                 
                 <div class="flex flex-col sm:flex-row justify-between items-center mb-8 pb-4 border-b border-gray-200">
                     <p class="text-gray-500 mb-4 sm:mb-0">
-                        Showing {{ products|length }} result{{ products|length|pluralize }}
-                        {% if search_query %} for "{{ search_query }}"{% endif %}
+                        Знайдено товарів: {{ products|length }}
+                        {% if search_query %} за запитом «{{ search_query }}»{% endif %}
                     </p>
                     
                     <div class="flex items-center">
-                        <select name="sort" 
-                            <select name="sort" 
-                            class="border border-gray-200 p-2 text-sm focus:outline-none focus:border-primary cursor-pointer bg-white"
-                            hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}"
-                            hx-target="#main-content"
-                            hx-swap="innerHTML"
-                            hx-include="[name='q'], [name='min_price'], [name='max_price']"> <option value="newest">Sort by: Newest</option>
-                        <option value="price_low">Price: Low to High</option>
-                        <option value="price_high">Price: High to Low</option>
-                    </select>
+                        <form hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}"
+                              hx-target="#main-content"
+                              hx-push-url="true"
+                              hx-swap="innerHTML"
+                              hx-trigger="change from:select">
+                            {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+                            {% if filter_params.min_price %}<input type="hidden" name="min_price" value="{{ filter_params.min_price }}">{% endif %}
+                            {% if filter_params.max_price %}<input type="hidden" name="max_price" value="{{ filter_params.max_price }}">{% endif %}
+                            {% if filter_params.size %}<input type="hidden" name="size" value="{{ filter_params.size }}">{% endif %}
+                            {% if filter_params.color %}<input type="hidden" name="color" value="{{ filter_params.color }}">{% endif %}
+                            <select name="sort"
+                                class="border border-gray-200 p-2 text-sm focus:outline-none focus:border-primary cursor-pointer bg-white">
+                                <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>Сортування: Новинки</option>
+                                <option value="price_low" {% if current_sort == 'price_low' %}selected{% endif %}>Ціна: від нижчої</option>
+                                <option value="price_high" {% if current_sort == 'price_high' %}selected{% endif %}>Ціна: від вищої</option>
+                            </select>
+                        </form>
                     </div>
                 </div>
 
@@ -174,7 +190,7 @@
                             {% if product.main_image %}
                             <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="{{ product.main_image.url }}" alt="{{ product.name }}">
                             {% else %}
-                            <div class="w-full h-full flex items-center justify-center text-gray-400 bg-gray-200">No Image</div>
+                            <div class="w-full h-full flex items-center justify-center text-gray-400 bg-gray-200">Немає фото</div>
                             {% endif %}
                             
                             <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3">
@@ -183,7 +199,7 @@
                                    hx-target="#main-content"
                                    hx-push-url="true"
                                    hx-swap="innerHTML show:top"
-                                   class="w-10 h-10 bg-white text-dark rounded-full flex items-center justify-center hover:bg-primary hover:text-white transition-colors transform translate-y-4 group-hover:translate-y-0 duration-300 delay-75" title="View Details">
+                                   class="w-10 h-10 bg-white text-dark rounded-full flex items-center justify-center hover:bg-primary hover:text-white transition-colors transform translate-y-4 group-hover:translate-y-0 duration-300 delay-75" title="Детальніше">
                                     <i class="fa fa-eye"></i>
                                 </a>
                             </div>
@@ -207,22 +223,22 @@
                             </h5>
                             
                             <div class="flex justify-center items-center gap-2 mb-3">
-                                <span class="text-primary font-bold text-xl">${{ product.price }}</span>
+                                <span class="text-primary font-bold text-xl">{{ product.price }} грн</span>
                             </div>
 
                             <p class="text-sm text-gray-500">
-                                Color: <span class="text-dark">{{ product.color }}</span>
+                                Колір: <span class="text-dark">{{ product.color }}</span>
                             </p>
                         </div>
                     </div>
                     {% empty %}
                     <div class="col-span-full text-center py-12">
-                        <h3 class="text-2xl font-heading font-bold text-gray-400">No products found</h3>
-                        <p class="text-gray-500 mt-2">Try adjusting your search or filter to find what you"re looking for.</p>
+                        <h3 class="text-2xl font-heading font-bold text-gray-400">Товарів не знайдено</h3>
+                        <p class="text-gray-500 mt-2">Спробуйте змінити пошуковий запит або фільтри.</p>
                         <a href="{% url "main:catalog_all" %}" 
                            hx-get="{% url "main:catalog_all" %}" 
                            hx-target="#main-content"
-                           class="mt-4 inline-block text-primary hover:underline cursor-pointer">Clear Filters</a>
+                           class="mt-4 inline-block text-primary hover:underline cursor-pointer">Скинути фільтри</a>
                     </div>
                     {% endfor %}
                 </div>

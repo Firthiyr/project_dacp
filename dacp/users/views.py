@@ -4,6 +4,8 @@ from django.contrib.auth.decorators import login_required
 from django.urls import reverse
 from django.http import HttpResponse
 from django.template.response import TemplateResponse
+from django.views.decorators.http import require_POST
+from cart.utils import merge_session_cart
 from .forms import CustomUserCreationForm, CustomUserLoginForm, CustomUserUpdateForm
 from .models import CustomUser
 from django.contrib import messages
@@ -24,8 +26,10 @@ def register(request):
     if request.method == "POST":
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
+            old_session_key = request.session.session_key
             user = form.save()
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            merge_session_cart(old_session_key, request.session.session_key)
             return redirect("main:index")
     else:
         form = CustomUserCreationForm()
@@ -41,8 +45,10 @@ def login_view(request):
     if request.method == "POST":
         form = CustomUserLoginForm(request=request, data=request.POST)
         if form.is_valid():
+            old_session_key = request.session.session_key
             user = form.get_user()
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            merge_session_cart(old_session_key, request.session.session_key)
             return redirect("main:index")
     else:
         form = CustomUserLoginForm()
@@ -68,6 +74,7 @@ def profile_view(request):
         form = CustomUserUpdateForm(instance=request.user)
 
     recommended_product = Product.objects.all().order_by("id")[:4]
+    latest_order = Order.objects.filter(user=request.user).order_by("-created_at").first()
 
     return TemplateResponse(
         request,
@@ -75,6 +82,7 @@ def profile_view(request):
         {
             "form": form,
             "user": request.user,
+            "latest_order": latest_order,
             "recommended_products": recommended_product,
             "base_template": base_template,
         },
@@ -127,6 +135,7 @@ def update_account_details(request):
     return redirect("users:profile")
 
 
+@require_POST
 def logout_view(request):
     logout(request)
     if request.headers.get("HX-Request"):
@@ -144,7 +153,11 @@ def order_history(request):
 
 @login_required(login_url="/users/login/")
 def order_detail(request, order_id):
-    order = get_object_or_404(Order, id=order_id, user=request.user)
+    order = get_object_or_404(
+        Order.objects.prefetch_related("items__product", "items__size__size"),
+        id=order_id,
+        user=request.user,
+    )
     return TemplateResponse(
         request, "users/partials/order_detail.html", {"order": order}
     )

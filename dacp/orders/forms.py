@@ -8,7 +8,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
-                "placeholder": "First Name",
+                "placeholder": "Ім'я",
             }
         ),
     )
@@ -17,18 +17,18 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
-                "placeholder": "Last Name",
+                "placeholder": "Прізвище",
             }
         ),
     )
     email = forms.EmailField(
+        disabled=True,
         widget=forms.EmailInput(
             attrs={
-                "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
+                "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black bg-gray-50",
                 "placeholder": "Email",
-                "readonly": "readonly",
             }
-        )
+        ),
     )
     company = forms.CharField(
         max_length=100,
@@ -36,7 +36,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
-                "placeholder": "Company (optional)",
+                "placeholder": "Компанія (необов'язково)",
             }
         ),
     )
@@ -46,7 +46,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black pr-10",
-                "placeholder": "Address Line 1",
+                "placeholder": "Адреса (рядок 1)",
             }
         ),
     )
@@ -56,7 +56,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
-                "placeholder": "Address Line 2 (optional)",
+                "placeholder": "Адреса (рядок 2, необов'язково)",
             }
         ),
     )
@@ -66,7 +66,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
-                "placeholder": "City",
+                "placeholder": "Місто",
             }
         ),
     )
@@ -76,7 +76,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
-                "placeholder": "Country",
+                "placeholder": "Країна",
             }
         ),
     )
@@ -86,7 +86,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
-                "placeholder": "State/Province",
+                "placeholder": "Область",
             }
         ),
     )
@@ -96,7 +96,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
-                "placeholder": "Postal Code",
+                "placeholder": "Поштовий індекс",
             }
         ),
     )
@@ -106,7 +106,7 @@ class OrderForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black pr-10",
-                "placeholder": "Phone (optional)",
+                "placeholder": "Телефон (необов'язково)",
             }
         ),
     )
