@@ -7,7 +7,7 @@
 <div class="bg-white min-h-screen animate__animated animate__fadeIn">
     
     <div class="relative bg-dark text-white py-20 md:py-28 overflow-hidden">
-        <div class="absolute inset-0 opacity-20 bg-[url("https://www.transparenttextures.com/patterns/cubes.png")]"></div>
+        <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#D4A762 1px, transparent 1px); background-size: 24px 24px;"></div>
         
         <div class="container mx-auto px-4 text-center relative z-10">
             <h5 class="text-primary font-bold uppercase tracking-[0.2em] mb-4 text-sm md:text-base">Ми завжди поруч</h5>
@@ -68,7 +68,7 @@
                         <div class="border border-gray-200">
                             <button @click="active = (active === 1 ? null : 1)" class="w-full text-left px-6 py-4 bg-white font-bold text-dark flex justify-between items-center focus:outline-none hover:bg-gray-50 transition-colors">
                                 <span class="uppercase text-sm tracking-wider">Як замовити?</span>
-                                <i class="fa transition-transform duration-300" :class="active === 1 ? "fa-minus text-primary" : "fa-plus text-gray-400""></i>
+                                <i class="fa transition-transform duration-300" :class="active === 1 ? 'fa-minus text-primary' : 'fa-plus text-gray-400'"></i>
                             </button>
                             <div x-show="active === 1" x-collapse>
                                 <div class="px-6 pb-6 pt-2 text-gray-600 text-sm leading-relaxed border-t border-gray-100">
@@ -80,7 +80,7 @@
                         <div class="border border-gray-200 border-t-0">
                             <button @click="active = (active === 2 ? null : 2)" class="w-full text-left px-6 py-4 bg-white font-bold text-dark flex justify-between items-center focus:outline-none hover:bg-gray-50 transition-colors">
                                 <span class="uppercase text-sm tracking-wider">Доставка по Україні</span>
-                                <i class="fa transition-transform duration-300" :class="active === 2 ? "fa-minus text-primary" : "fa-plus text-gray-400""></i>
+                                <i class="fa transition-transform duration-300" :class="active === 2 ? 'fa-minus text-primary' : 'fa-plus text-gray-400'"></i>
                             </button>
                             <div x-show="active === 2" x-collapse>
                                 <div class="px-6 pb-6 pt-2 text-gray-600 text-sm leading-relaxed border-t border-gray-100">
@@ -94,7 +94,7 @@
                         <div class="border border-gray-200 border-t-0">
                             <button @click="active = (active === 3 ? null : 3)" class="w-full text-left px-6 py-4 bg-white font-bold text-dark flex justify-between items-center focus:outline-none hover:bg-gray-50 transition-colors">
                                 <span class="uppercase text-sm tracking-wider">Повернення</span>
-                                <i class="fa transition-transform duration-300" :class="active === 3 ? "fa-minus text-primary" : "fa-plus text-gray-400""></i>
+                                <i class="fa transition-transform duration-300" :class="active === 3 ? 'fa-minus text-primary' : 'fa-plus text-gray-400'"></i>
                             </button>
                             <div x-show="active === 3" x-collapse>
                                 <div class="px-6 pb-6 pt-2 text-gray-600 text-sm leading-relaxed border-t border-gray-100">

@@ -60,14 +60,36 @@
                         <h2 class="text-xl font-heading font-bold text-dark mb-4 tracking-wide uppercase border-b pb-2">
                             Latest Order
                         </h2>
-                        <p class="text-sm text-gray-500 mb-4">You haven"t placed any orders yet.</p>
-                        <a href="{% url "main:catalog_all" %}" 
-                        hx-get="{% url "main:catalog_all" %}" 
-                        hx-target="#main-content" 
-                        hx-push-url="true"
-                        class="inline-block bg-dark text-white text-xs font-bold uppercase px-4 py-2 hover:bg-primary transition-colors">
-                            Shop Now
-                        </a>
+                        {% if latest_order %}
+                            <div class="space-y-2 mb-4 text-sm">
+                                <div class="flex justify-between items-center">
+                                    <p class="font-bold text-dark">Order #{{ latest_order.id }}</p>
+                                    <span class="px-3 py-1 text-xs font-bold rounded-full
+                                        {% if latest_order.status == 'delivered' %}bg-green-100 text-green-800
+                                        {% elif latest_order.status == 'cancelled' %}bg-red-100 text-red-800
+                                        {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                                        {{ latest_order.get_status_display }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-gray-500">{{ latest_order.created_at|date:"F d, Y" }}</p>
+                                <p class="text-gray-700 font-medium">Total: <span class="text-dark font-bold">${{ latest_order.total_price }}</span></p>
+                            </div>
+                            <button type="button"
+                                hx-get="{% url 'users:order_detail' latest_order.id %}"
+                                hx-target="#account-details-content"
+                                class="inline-block bg-dark text-white text-xs font-bold uppercase px-4 py-2 hover:bg-primary transition-colors">
+                                View Details
+                            </button>
+                        {% else %}
+                            <p class="text-sm text-gray-500 mb-4">You haven't placed any orders yet.</p>
+                            <a href="{% url 'main:catalog_all' %}" 
+                            hx-get="{% url 'main:catalog_all' %}" 
+                            hx-target="#main-content" 
+                            hx-push-url="true"
+                            class="inline-block bg-dark text-white text-xs font-bold uppercase px-4 py-2 hover:bg-primary transition-colors">
+                                Shop Now
+                            </a>
+                        {% endif %}
                     </div>
                     
                     <div class="bg-white p-6 shadow-sm rounded-sm" id="account-details-content">

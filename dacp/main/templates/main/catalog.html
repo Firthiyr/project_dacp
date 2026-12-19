@@ -4,7 +4,7 @@
 {% block title %}Catalog - Poseify{% endblock %}
 
 {% block content %}
-    <div class="relative bg-dark py-24 mb-12 bg-cover bg-center" style="background-image: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url("{% static "img/carousel-1.jpg" %}");">
+    <div class="relative bg-dark py-24 mb-12 bg-cover bg-center" style="background-image: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('{% static 'img/about-hero.jpg' %}');">
         <div class="container mx-auto px-4 text-center">
             <h1 class="text-5xl font-heading font-bold text-white uppercase mb-4 animate__animated animate__slideInDown">
                 Our Collection
@@ -54,12 +54,18 @@
                 
                 <div class="bg-white p-6 shadow-sm border border-gray-100">
                     <h4 class="font-heading font-bold text-xl mb-4 uppercase">Search</h4>
-                    <form hx-get="{% url "main:catalog_all" %}" 
+                    <form hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}" 
                           hx-target="#main-content" 
                           hx-push-url="true"
                           hx-swap="innerHTML" 
                           class="relative"
-                          @submit="showFilters = false"> <input type="text" name="q" value="{{ search_query }}" placeholder="Keyword..." 
+                          @submit="showFilters = false">
+                        {% if filter_params.min_price %}<input type="hidden" name="min_price" value="{{ filter_params.min_price }}">{% endif %}
+                        {% if filter_params.max_price %}<input type="hidden" name="max_price" value="{{ filter_params.max_price }}">{% endif %}
+                        {% if filter_params.size %}<input type="hidden" name="size" value="{{ filter_params.size }}">{% endif %}
+                        {% if filter_params.color %}<input type="hidden" name="color" value="{{ filter_params.color }}">{% endif %}
+                        {% if filter_params.sort %}<input type="hidden" name="sort" value="{{ filter_params.sort }}">{% endif %}
+                        <input type="text" name="q" value="{{ search_query }}" placeholder="Keyword..." 
                                class="w-full bg-gray-50 border border-gray-200 p-3 pr-10 focus:outline-none focus:border-primary transition-colors">
                         <button type="submit" class="absolute right-3 top-3.5 text-gray-400 hover:text-primary">
                             <i class="fa fa-search"></i>
@@ -71,8 +77,8 @@
                     <h4 class="font-heading font-bold text-xl mb-4 uppercase">Categories</h4>
                     <ul class="space-y-3">
                         <li>
-                            <a href="{% url "main:catalog_all" %}" 
-                               hx-get="{% url "main:catalog_all" %}" 
+                            <a href="{% url 'main:catalog_all' %}{% if preserved_query %}?{{ preserved_query }}{% endif %}" 
+                               hx-get="{% url 'main:catalog_all' %}{% if preserved_query %}?{{ preserved_query }}{% endif %}" 
                                hx-target="#main-content" 
                                hx-push-url="true"
                                hx-swap="innerHTML"
@@ -83,8 +89,8 @@
                         </li>
                         {% for category in categories %}
                         <li>
-                            <a href="{% url "main:catalog" category.slug %}" 
-                               hx-get="{% url "main:catalog" category.slug %}" 
+                            <a href="{% url 'main:catalog' category.slug %}{% if preserved_query %}?{{ preserved_query }}{% endif %}" 
+                               hx-get="{% url 'main:catalog' category.slug %}{% if preserved_query %}?{{ preserved_query }}{% endif %}" 
                                hx-target="#main-content" 
                                hx-push-url="true"
                                @click="showFilters = false"
@@ -99,13 +105,16 @@
 
                 <div class="bg-white p-6 shadow-sm border border-gray-100">
                     <h4 class="font-heading font-bold text-xl mb-4 uppercase">Filter by Price</h4>
-                    <form hx-get="{% if current_category %}{% url "main:catalog" current_category.slug %}{% else %}{% url "main:catalog_all" %}{% endif %}"
+                    <form hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}"
                           hx-target="#main-content"
                           hx-push-url="true"
                           hx-swap="innerHTML"
                           @submit="showFilters = false">
                         
                         {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+                        {% if filter_params.size %}<input type="hidden" name="size" value="{{ filter_params.size }}">{% endif %}
+                        {% if filter_params.color %}<input type="hidden" name="color" value="{{ filter_params.color }}">{% endif %}
+                        {% if filter_params.sort %}<input type="hidden" name="sort" value="{{ filter_params.sort }}">{% endif %}
                         
                         <div class="flex items-center space-x-2 mb-4">
                             <input type="number" name="min_price" value="{{ filter_params.min_price }}" placeholder="Min" class="w-1/2 p-2 border border-gray-200 text-sm focus:border-primary outline-none">
@@ -119,22 +128,22 @@
                 <div class="bg-white p-6 shadow-sm border border-gray-100">
                     <h4 class="font-heading font-bold text-xl mb-4 uppercase">Sizes</h4>
                     <div class="flex flex-wrap gap-2">
-                        <a href="?size=" 
-                           hx-get="{% if current_category %}{% url "main:catalog" current_category.slug %}{% else %}{% url "main:catalog_all" %}{% endif %}"
-                           hx-vals="{"size": ""}"
+                        <a href="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}{% if preserved_query_no_size %}?{{ preserved_query_no_size }}{% endif %}" 
+                           hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}{% if preserved_query_no_size %}?{{ preserved_query_no_size }}{% endif %}"
                            hx-target="#main-content"
                            hx-push-url="true"
                            hx-swap="innerHTML"
                            @click="showFilters = false"
-                           class="px-3 py-1 border border-gray-200 text-sm text-gray-600 hover:border-primary hover:text-primary transition-colors cursor-pointer">
+                           class="px-3 py-1 border {% if not filter_params.size %}border-primary bg-primary text-white{% else %}border-gray-200 text-gray-600{% endif %} text-sm hover:border-primary hover:text-primary transition-colors cursor-pointer">
                            All
                         </a>
 
                         {% for size in sizes %}
-                        <a href="?size={{ size.name }}" 
-                           hx-get="{% if current_category %}{% url "main:catalog" current_category.slug %}{% else %}{% url "main:catalog_all" %}{% endif %}?size={{ size.name }}"
+                        <a href="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}?{% if preserved_query_no_size %}{{ preserved_query_no_size }}&{% endif %}size={{ size.name|urlencode }}" 
+                           hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}?{% if preserved_query_no_size %}{{ preserved_query_no_size }}&{% endif %}size={{ size.name|urlencode }}"
                            hx-target="#main-content"
                            hx-push-url="true"
+                           hx-swap="innerHTML"
                            @click="showFilters = false"
                            class="px-3 py-1 border {% if filter_params.size == size.name %}border-primary bg-primary text-white{% else %}border-gray-200 text-gray-600{% endif %} text-sm hover:border-primary hover:text-primary transition-colors cursor-pointer">
                             {{ size.name }}
@@ -154,16 +163,23 @@
                     </p>
                     
                     <div class="flex items-center">
-                        <select name="sort" 
-                            <select name="sort" 
-                            class="border border-gray-200 p-2 text-sm focus:outline-none focus:border-primary cursor-pointer bg-white"
-                            hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}"
-                            hx-target="#main-content"
-                            hx-swap="innerHTML"
-                            hx-include="[name='q'], [name='min_price'], [name='max_price']"> <option value="newest">Sort by: Newest</option>
-                        <option value="price_low">Price: Low to High</option>
-                        <option value="price_high">Price: High to Low</option>
-                    </select>
+                        <form hx-get="{% if current_category %}{% url 'main:catalog' current_category.slug %}{% else %}{% url 'main:catalog_all' %}{% endif %}"
+                              hx-target="#main-content"
+                              hx-push-url="true"
+                              hx-swap="innerHTML"
+                              hx-trigger="change from:select">
+                            {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+                            {% if filter_params.min_price %}<input type="hidden" name="min_price" value="{{ filter_params.min_price }}">{% endif %}
+                            {% if filter_params.max_price %}<input type="hidden" name="max_price" value="{{ filter_params.max_price }}">{% endif %}
+                            {% if filter_params.size %}<input type="hidden" name="size" value="{{ filter_params.size }}">{% endif %}
+                            {% if filter_params.color %}<input type="hidden" name="color" value="{{ filter_params.color }}">{% endif %}
+                            <select name="sort"
+                                class="border border-gray-200 p-2 text-sm focus:outline-none focus:border-primary cursor-pointer bg-white">
+                                <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>Sort by: Newest</option>
+                                <option value="price_low" {% if current_sort == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+                                <option value="price_high" {% if current_sort == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+                            </select>
+                        </form>
                     </div>
                 </div>
 
@@ -218,7 +234,7 @@
                     {% empty %}
                     <div class="col-span-full text-center py-12">
                         <h3 class="text-2xl font-heading font-bold text-gray-400">No products found</h3>
-                        <p class="text-gray-500 mt-2">Try adjusting your search or filter to find what you"re looking for.</p>
+                        <p class="text-gray-500 mt-2">Try adjusting your search or filter to find what you're looking for.</p>
                         <a href="{% url "main:catalog_all" %}" 
                            hx-get="{% url "main:catalog_all" %}" 
                            hx-target="#main-content"

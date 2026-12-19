@@ -70,3 +70,17 @@ class CartModelsTests(TestCase):
         self.assertEqual(add_resp.status_code, 200)
         self.assertEqual(Cart.objects.count(), 1)
         self.assertEqual(CartItem.objects.count(), 1)
+
+    def test_cart_oob_uses_cart_badge_mobile_id(self):
+        modal_resp = self.client.get(reverse("cart:cart_modal"))
+        self.assertEqual(modal_resp.status_code, 200)
+        self.assertContains(modal_resp, 'id="cart-badge-mobile"')
+        self.assertNotContains(modal_resp, "mobile-nav-badge")
+
+        clear_resp = self.client.post(
+            reverse("cart:clear_cart"),
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(clear_resp.status_code, 200)
+        self.assertContains(clear_resp, 'id="cart-badge-mobile"')
+        self.assertNotContains(clear_resp, "mobile-nav-badge")

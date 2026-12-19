@@ -19,9 +19,14 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.generic.base import RedirectView
 
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
+    path(
+        "favicon.ico",
+        RedirectView.as_view(url="/static/img/favicon.svg", permanent=False),
+    ),
     path("", include("main.urls", namespace="main")),
     path("cart/", include("cart.urls", namespace="cart")),
     path("users/", include("users.urls", namespace="users")),

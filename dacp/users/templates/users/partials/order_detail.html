@@ -16,7 +16,7 @@
         <div class="space-y-2 text-sm">
             <p><span class="font-bold text-gray-500 uppercase text-xs">Placed on:</span> <br> {{ order.created_at|date:"F d, Y" }}</p>
             <p><span class="font-bold text-gray-500 uppercase text-xs">Status:</span> <br> {{ order.get_status_display }}</p>
-            <p><span class="font-bold text-gray-500 uppercase text-xs">Payment:</span> <br> {{ order.get_payment_method_display|default:"Card" }}</p>
+            <p><span class="font-bold text-gray-500 uppercase text-xs">Payment:</span> <br> {{ order.get_payment_provider_display|default:"Card" }}</p>
         </div>
         
         <div class="space-y-2 text-sm">
@@ -43,19 +43,19 @@
                     
                     <div>
                         <p class="text-sm font-bold text-dark">{{ item.product.name }}</p>
-                        <p class="text-xs text-gray-500">Size: {{ item.product_size.size.name }} | Qty: {{ item.quantity }}</p>
+                        <p class="text-xs text-gray-500">Size: {{ item.size.size.name }} | Qty: {{ item.quantity }}</p>
                     </div>
                 </div>
-                <p class="text-sm font-bold text-dark">${{ item.get_cost }}</p>
+                <p class="text-sm font-bold text-dark">${{ item.get_total_price }}</p>
             </div>
         {% endfor %}
     </div>
     
     <div class="flex justify-end border-t border-gray-100 pt-4">
         <div class="text-right space-y-1">
-            <p class="text-sm text-gray-500">Subtotal: ${{ order.get_total_cost }}</p>
+            <p class="text-sm text-gray-500">Subtotal: ${{ order.total_price }}</p>
             <p class="text-sm text-gray-500">Shipping: Free</p>
-            <p class="text-xl font-heading font-bold text-primary mt-2">Total: ${{ order.get_total_cost }}</p>
+            <p class="text-xl font-heading font-bold text-primary mt-2">Total: ${{ order.total_price }}</p>
         </div>
     </div>
 </div>

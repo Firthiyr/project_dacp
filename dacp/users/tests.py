@@ -3,6 +3,7 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from cart.models import Cart, CartItem
 from main.models import Category, Product, ProductSize, Size
+from orders.models import Order, OrderItem
 from .forms import CustomUserLoginForm
 from .models import CustomUser
 
@@ -112,3 +113,73 @@ class UsersModelAndFormsTests(TestCase):
         merged_cart = Cart.objects.get(session_key=new_key)
         self.assertEqual(merged_cart.total_items, 2)
         self.assertEqual(CartItem.objects.filter(cart=merged_cart).count(), 1)
+
+    def test_profile_shows_latest_order(self):
+        user = CustomUser.objects.create_user(
+            email="profile@example.com",
+            first_name="Profile",
+            last_name="Owner",
+            password="StrongPassword123!",
+        )
+        self.client.force_login(user)
+
+        empty_resp = self.client.get(reverse("users:profile"))
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertContains(empty_resp, "haven't placed any orders yet")
+
+        order = Order.objects.create(
+            user=user,
+            first_name="Profile",
+            last_name="Owner",
+            email=user.email,
+            total_price=Decimal("2500.00"),
+            status="processing",
+            payment_provider="stripe",
+        )
+
+        resp = self.client.get(reverse("users:profile"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, f"Order #{order.id}")
+        self.assertContains(resp, "Processing")
+        self.assertContains(resp, "$2500.00")
+
+    def test_order_detail_displays_size_and_totals(self):
+        user = CustomUser.objects.create_user(
+            email="detail@example.com",
+            first_name="Detail",
+            last_name="Owner",
+            password="StrongPassword123!",
+        )
+        category = Category.objects.create(name="Coats", slug="coats")
+        size = Size.objects.create(name="L")
+        product = Product.objects.create(
+            name="Detail Coat",
+            category=category,
+            color="Black",
+            price=Decimal("1250.00"),
+            main_image="products/dc.jpg",
+        )
+        ps = ProductSize.objects.create(product=product, size=size, stock=5)
+        order = Order.objects.create(
+            user=user,
+            first_name="Detail",
+            last_name="Owner",
+            email=user.email,
+            total_price=Decimal("2500.00"),
+            status="processing",
+            payment_provider="stripe",
+        )
+        OrderItem.objects.create(
+            order=order,
+            product=product,
+            size=ps,
+            quantity=2,
+            price=Decimal("1250.00"),
+        )
+
+        self.client.force_login(user)
+        resp = self.client.get(reverse("users:order_detail", args=[order.id]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Size: L | Qty: 2")
+        self.assertContains(resp, "Stripe")
+        self.assertContains(resp, "$2500.00")

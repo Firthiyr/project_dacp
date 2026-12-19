@@ -74,6 +74,7 @@ def profile_view(request):
         form = CustomUserUpdateForm(instance=request.user)
 
     recommended_product = Product.objects.all().order_by("id")[:4]
+    latest_order = Order.objects.filter(user=request.user).order_by("-created_at").first()
 
     return TemplateResponse(
         request,
@@ -81,6 +82,7 @@ def profile_view(request):
         {
             "form": form,
             "user": request.user,
+            "latest_order": latest_order,
             "recommended_products": recommended_product,
             "base_template": base_template,
         },
@@ -151,7 +153,11 @@ def order_history(request):
 
 @login_required(login_url="/users/login/")
 def order_detail(request, order_id):
-    order = get_object_or_404(Order, id=order_id, user=request.user)
+    order = get_object_or_404(
+        Order.objects.prefetch_related("items__product", "items__size__size"),
+        id=order_id,
+        user=request.user,
+    )
     return TemplateResponse(
         request, "users/partials/order_detail.html", {"order": order}
     )
