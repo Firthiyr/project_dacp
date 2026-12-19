@@ -1,70 +1,73 @@
-# FLUX — Інтернет-магазин одягу (Django)
+# FLUX — Clothing E-Commerce Store (Django)
 
-Інтернет-магазин сучасного одягу **FLUX** з україномовним інтерфейсом, цінами у гривні (**UAH / грн**), динамічною навігацією без повного перезавантаження сторінок (**HTMX**), інтерактивною кошиком-шторкою (**Alpine.js**) та інтеграцією оплати через **Stripe Checkout**.
+A modern clothing e-commerce web application (**FLUX**) featuring a Ukrainian-language storefront, prices in Ukrainian hryvnia (**UAH / грн**), dynamic page navigation without full reloads (**HTMX**), an interactive slide-over shopping cart (**Alpine.js**), and payment integration via **Stripe Checkout**.
 
-## Стек технологій
+## Tech Stack
 
 - **Backend:** Python 3.12+, Django 5.2.8
-- **База даних:** PostgreSQL 17 (`psycopg2-binary`)
+- **Database:** PostgreSQL 17 (`psycopg2-binary`)
 - **Frontend:** Tailwind CSS (CDN), HTMX 1.9.10, Alpine.js 3.14.9
-- **Оплата:** Stripe Checkout & Webhooks (`stripe==17.2.0`)
-- **Медіа:** `Pillow`
+- **Payments:** Stripe Checkout & Webhooks (`stripe==17.2.0`)
+- **Media:** `Pillow`
 
-## Структура застосунків
+## Application Structure
 
-| Застосунок | Призначення |
+| App | Purpose |
 | --- | --- |
-| `main` | Головна (банери, колекції, новинки), каталог із комбінованими фільтрами та сортуванням, картка товару з динамічними розмірами/залишками, «Про нас», «Контакти» |
-| `cart` | Серверний кошик за `session_key` (ліниве створення лише при додаванні товару + злиття гостьового кошика при вході) |
-| `users` | Реєстрація, вхід за email, `POST`-вихід, особистий кабінет, редагування профілю, останнє замовлення та історія замовлень |
-| `orders` | Оформлення замовлення (`CheckoutView`) із серверним перерахунком суми, перевіркою залишків та сигналом повернення `stock` при скасуванні |
-| `payment` | Створення сесії Stripe Checkout, ідемпотентний webhook (`ProcessedStripeEvent`), захищені сторінки успіху/скасування |
+| `main` | Home page (banners, collections, new arrivals), catalog with combined filters and sorting, product detail page with dynamic sizes/stock, About, Contact |
+| `cart` | Server-side cart tied to `session_key` (lazy creation only when adding an item + guest cart merge upon login) |
+| `users` | Registration, email login, `POST`-only logout, user account dashboard, profile editing, latest order summary, and order history |
+| `orders` | Checkout flow (`CheckoutView`) with server-side total recalculation, inventory checks, and stock restoration signal on cancellation |
+| `payment` | Stripe Checkout session creation, idempotent webhook handler (`ProcessedStripeEvent`), protected success/cancel views |
 
-## Швидкий локальний запуск
+## Quick Local Setup
 
 ```powershell
-# 1. Створити та активувати віртуальне середовище
+# 1. Create and activate a virtual environment
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 
-# 2. Встановити залежності
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Скопіювати шаблон змінних середовища та заповнити значення
+# 3. Copy the environment variables template and fill in your values
 Copy-Item .env.example .env
-# Для локального HTTP-запуску переконайтеся, що у .env вказано DEBUG=True
+# For local HTTP development, make sure DEBUG=True is set in .env
 
-# 4. Застосувати міграції
+# 4. Apply database migrations
 cd dacp
 python manage.py migrate
 
-# 5. Запустити локальний сервер розробки
+# 5. Start the local development server
 python manage.py runserver 127.0.0.1:8000
 ```
 
-> За замовчуванням у `settings.py` увімкнено безпечний продакшен-режим (`DEBUG=False`, `SECURE_SSL_REDIRECT=True`, `SESSION_COOKIE_SECURE=True`, `CSRF_COOKIE_SECURE=True`, `SECURE_HSTS_SECONDS=31536000`). Для локальної розробки по HTTP явно вказуйте `DEBUG=True` у `.env`.
+> By default, settings.py enforces secure production settings (DEBUG=False, SECURE_SSL_REDIRECT=True, SESSION_COOKIE_SECURE=True, CSRF_COOKIE_SECURE=True, SECURE_HSTS_SECONDS=31536000). For local HTTP development, explicitly set DEBUG=True in .env.
 
-## AppSec-аудит і безпека
+## Key Resolved Vulnerabilities & Bugs
 
-Проєкт пройшов повний AppSec-аудит та серію виправлень. Повний звіт зі списком знахідок, сценаріями перевірки та статусами виправлень міститься у файлі [AUDIT.md](AUDIT.md).
+C-01 (Critical): Fixed IDOR and state-changing GET on /payment/stripe/cancel/; enforced ownership verification and @login_required, and made stock restoration atomic (select_for_update + F()).
 
-### Ключові закриті вразливості та баги
-- **`C-01` (Critical):** закрито IDOR та зміну стану на `GET /payment/stripe/cancel/`; додано перевірку власника та `@login_required`, повернення залишків зроблено атомарним (`select_for_update` + `F()`).
-- **`C-02` (Critical):** `stripe_webhook` отримав ідемпотентність (`ProcessedStripeEvent`), перевірки `payment_status == "paid"`, валюти `uah`, суми `amount_total`, унікальність `stripe_payment_intent_id`, обробку порожнього секрету та конвертацію `Event.to_dict()` для `stripe-python 17.x`.
-- **`C-03` (Critical):** `DEBUG`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SITE_URL`, `SECURE_SSL_REDIRECT`, cookie-прапори та HSTS винесено у `.env` із безпечними дефолтами для продакшену; порожній `SECRET_KEY` блокує старт.
-- **`H-01` / `H-02` / `H-03` / `H-04` (High):** захищено `stripe_success`, додано `select_for_update()` і перевірку залишків на чекауті (`line_items` формуються з `order.items`), замінено `mark_safe` на `format_html` в адмінці, винесено дані Alpine у `data-*`, прибрано витік внутрішніх виключень і зламаний `heleket`.
-- **`M-01..M-05`, `M-07` (Medium):** `POST`-logout, `disabled=True` для `OrderForm.email`, безпечний парсинг `min_price`/`max_price`, лінивий кошик без зайвих сесій для гостей, видалено застарілий `jquery-3.4.1`, зафіксовано версію Alpine (`3.14.9`), додано `Vary: HX-Request` та динамічний CSRF у `htmx:configRequest`.
-- **`L-01..L-05` (Low):** білий список HEX-кольорів (`Product.color_hex`), прибрано `productSlug` із JS, зафіксовано cookie-прапори та заголовки безпеки, `ADMIN_URL` винесено у `.env`, `print()` замінено на `logging`, додано перенесення гостьового кошика при вході (`merge_session_cart`).
-- **Рекомендація для продакшену (`M-06`):** налаштувати rate limiting (наприклад, на рівні Nginx/Cloudflare або `django-axes`) на ендпоінтах входу, реєстрації та чекауту.
+C-02 (Critical): Hardened stripe_webhook with idempotency (ProcessedStripeEvent), payment_status == "paid" verification, uah currency and amount_total checks, unique stripe_payment_intent_id constraint, empty secret handling, and Event.to_dict() conversion for stripe-python 17.x.
 
-### Перевірка та автотести
+C-03 (Critical): Moved DEBUG, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, SITE_URL, SECURE_SSL_REDIRECT, cookie flags, and HSTS into .env with secure production defaults; startup is blocked if SECRET_KEY is missing.
+
+H-01 / H-02 / H-03 / H-04 (High): Secured stripe_success, added select_for_update() and server-side stock checks during checkout (line_items built strictly from order.items), replaced mark_safe with format_html in Django Admin, moved Alpine data into data-* attributes, eliminated internal exception leaks, and removed the broken heleket provider.
+
+M-01..M-05, M-07 (Medium): Enforced POST-only logout, set disabled=True on OrderForm.email, added safe parsing for min_price/max_price, implemented lazy cart creation to prevent session bloating for anonymous visitors, removed outdated jquery-3.4.1, pinned Alpine.js (3.14.9), and added Vary: HX-Request along with dynamic CSRF handling via htmx:configRequest.
+
+L-01..L-05 (Low): Added a HEX color allowlist (Product.color_hex), removed productSlug from JS, hardened cookie flags and security headers, moved ADMIN_URL to .env, replaced print() calls with logging, and implemented guest-to-user cart merging on login (merge_session_cart).
+
+Production Recommendation (M-06): Configure rate limiting (e.g., at the Nginx/Cloudflare layer or via django-axes) on login, registration, and checkout endpoints.
+
+### Verification & Automated Tests
 
 ```powershell
 cd dacp
 
-# Запуск усіх автотестів (main, cart, users, orders, payment)
+# Run the full test suite (main, cart, users, orders, payment)
 python manage.py test main cart users orders payment --verbosity=2
 
-# Перевірка продакшен-конфігурації (при DEBUG=False, ALLOWED_HOSTS і 50+ символ. SECRET_KEY)
+# Verify production configuration (requires DEBUG=False, ALLOWED_HOSTS, and a 50+ char SECRET_KEY)
 python manage.py check --deploy
 ```
