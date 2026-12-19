@@ -61,7 +61,8 @@ class CatalogView(TemplateView):
         "min_price": lambda queryset, value: queryset.filter(price__gte=value),
         "max_price": lambda queryset, value: queryset.filter(price__lte=value),
         "size": lambda queryset, value: queryset.filter(
-            product_sizes__size__name=value
+            product_sizes__size__name=value,
+            product_sizes__stock__gt=0,
         ),
     }
 

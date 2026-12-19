@@ -72,7 +72,6 @@ class CustomUserCreationForm(UserCreationForm):
     # Якщо всі перевірки пройдено, зберігаємо
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.username = None
         if commit:
             user.save()
         return user
@@ -110,7 +109,7 @@ class CustomUserLoginForm(AuthenticationForm):
             # Якщо аккаунтбуло деактивовано, перевірка і вивід повідомлення
             elif not self.user_cache.is_active:
                 raise forms.ValidationError("This account was inactive")
-            return self.changed_data
+        return self.cleaned_data
 
 
 class CustomUserUpdateForm(forms.ModelForm):

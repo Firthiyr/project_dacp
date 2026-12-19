@@ -18,7 +18,7 @@ class Category(models.Model):
 
 
 class Size(models.Model):
-    name = models.CharField(max_length=25)
+    name = models.CharField(max_length=25, unique=True)
 
     def __str__(self):
         return self.name
@@ -30,6 +30,14 @@ class ProductSize(models.Model):
     )
     size = models.ForeignKey(Size, on_delete=models.CASCADE)
     stock = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "size"],
+                name="unique_product_size",
+            )
+        ]
 
     def __str__(self):
         return f"{self.size.name} - ({self.stock} in stock) for {self.product.name}"
@@ -49,14 +57,13 @@ class Product(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
-def save(self, *args, **kwargs):
-    if not self.slug:
-        self.slug = slugify(self.name)
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
         super().save(*args, **kwargs)
 
-
-def __str__(self):
-    return self.name
+    def __str__(self):
+        return self.name
 
 
 class ProductImage(models.Model):

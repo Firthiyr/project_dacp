@@ -16,6 +16,7 @@ class CustomUserManager(BaseUserManager):
         )
         user.set_password(password)
         user.save(using=self._db)
+        return user
 
     def create_superuser(
         self, email, first_name, last_name, password=None, **extra_fields
@@ -44,7 +45,8 @@ class CustomUser(AbstractUser):
     postal_code = models.CharField(max_length=20, blank=True, null=True)
     phone = models.CharField(max_length=150, unique=True, blank=True, null=True)
 
-    username = CustomUserManager()
+    username = None
+    objects = CustomUserManager()
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["first_name", "last_name"]
 

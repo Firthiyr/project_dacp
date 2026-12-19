@@ -20,7 +20,7 @@ class Cart(models.Model):
 
     @property
     def subtotal(self):
-        return sum(item.total_price for item in self.items.all())
+        return sum((item.total_price for item in self.items.all()), Decimal("0.00"))
 
     def add_product(self, product, size, quantity=1):
         cart_item, created = CartItem.objects.get_or_create(
@@ -71,7 +71,7 @@ class CartItem(models.Model):
         unique_together = ("cart", "product", "product_size")
 
     def __str__(self):
-        return f"{self.product.name} - {self.product.size.name} x {self.quantity}"
+        return f"{self.product.name} - {self.product_size.size.name} x {self.quantity}"
 
     @property
     def total_price(self):
