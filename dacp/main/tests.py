@@ -162,7 +162,11 @@ class MainModelsAndCatalogTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'data-initial-stock="0"')
         self.assertContains(resp, 'data-stock="0"')
-        self.assertContains(resp, "Out of Stock")
+        self.assertContains(resp, "Немає в наявності")
+        self.assertNotContains(resp, "Size Guide")
+        self.assertNotContains(resp, "fa-heart")
+        self.assertNotContains(resp, "fa-expand")
+        self.assertNotContains(resp, "Poseify")
 
     def test_favicon_and_footer_year(self):
         fav = self.client.get("/favicon.ico")
@@ -171,6 +175,8 @@ class MainModelsAndCatalogTests(TestCase):
 
         home = self.client.get(reverse("main:index"))
         self.assertEqual(home.status_code, 200)
-        self.assertContains(home, f"&copy; {timezone.now().year} FLUX Store.")
+        self.assertContains(home, f"&copy; {timezone.now().year} FLUX. Усі права захищено.")
         self.assertNotContains(home, "animate.min.css")
         self.assertNotContains(home, "js/main.js")
+        self.assertNotContains(home, "fa-instagram")
+        self.assertNotContains(home, "Poseify")

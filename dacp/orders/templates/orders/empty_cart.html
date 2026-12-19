@@ -3,13 +3,13 @@
         <i class="fa fa-shopping-basket text-5xl text-gray-400"></i>
     </div>
     <h1 class="text-3xl font-heading font-bold text-dark uppercase mb-4">
-        {{ message|default:"Your cart is empty" }}
+        {{ message|default:"Ваш кошик порожній" }}
     </h1>
     <p class="text-gray-500 mb-8 max-w-md mx-auto">
-        Looks like you haven't added anything to your cart yet. Browse our collection to find your perfect fit.
+        Схоже, ви ще не додали жодного товару. Перегляньте нашу колекцію, щоб знайти потрібну річ.
     </p>
     <a href="{% url "main:catalog_all" %}" 
        class="bg-dark text-white px-8 py-4 font-bold uppercase tracking-widest hover:bg-primary transition-colors duration-300">
-        Return to Shop
+        Повернутися до каталогу
     </a>
 </div>

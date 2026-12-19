@@ -25,7 +25,7 @@ class CustomUserCreationForm(UserCreationForm):
         widget=forms.TextInput(
             attrs={
                 "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                "placeholder": "FIRST NAME",
+                "placeholder": "ІМ'Я",
             }
         ),
     )
@@ -35,7 +35,7 @@ class CustomUserCreationForm(UserCreationForm):
         widget=forms.TextInput(
             attrs={
                 "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                "placeholder": "LAST NAME",
+                "placeholder": "ПРІЗВИЩЕ",
             }
         ),
     )
@@ -44,7 +44,7 @@ class CustomUserCreationForm(UserCreationForm):
         widget=forms.PasswordInput(
             attrs={
                 "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                "placeholder": "PASSWORD",
+                "placeholder": "ПАРОЛЬ",
             }
         ),
     )
@@ -53,7 +53,7 @@ class CustomUserCreationForm(UserCreationForm):
         widget=forms.PasswordInput(
             attrs={
                 "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                "placeholder": "CONFIRM PASSWORD",
+                "placeholder": "ПІДТВЕРДІТЬ ПАРОЛЬ",
             }
         ),
     )
@@ -89,11 +89,11 @@ class CustomUserLoginForm(AuthenticationForm):
         ),
     )
     password = forms.CharField(
-        label="Password",
+        label="Пароль",
         widget=forms.PasswordInput(
             attrs={
                 "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                "placeholder": "PASSWORD",
+                "placeholder": "ПАРОЛЬ",
             }
         ),
     )
@@ -120,7 +120,7 @@ class CustomUserUpdateForm(forms.ModelForm):
         widget=forms.TextInput(
             attrs={
                 "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                "placeholder": "PHONE NUMBER",
+                "placeholder": "ТЕЛЕФОН",
             }
         ),
     )
@@ -130,7 +130,7 @@ class CustomUserUpdateForm(forms.ModelForm):
         widget=forms.TextInput(
             attrs={
                 "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                "placeholder": "FIRST NAME",
+                "placeholder": "ІМ'Я",
             }
         ),
     )
@@ -140,7 +140,7 @@ class CustomUserUpdateForm(forms.ModelForm):
         widget=forms.TextInput(
             attrs={
                 "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                "placeholder": "LAST NAME",
+                "placeholder": "ПРІЗВИЩЕ",
             }
         ),
     )
@@ -173,43 +173,43 @@ class CustomUserUpdateForm(forms.ModelForm):
             "company": forms.TextInput(
                 attrs={
                     "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                    "placeholder": "COMPANY",
+                    "placeholder": "КОМПАНІЯ",
                 }
             ),
             "address1": forms.TextInput(
                 attrs={
                     "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                    "placeholder": "ADDRESS LINE 1",
+                    "placeholder": "АДРЕСА (РЯДОК 1)",
                 }
             ),
             "address2": forms.TextInput(
                 attrs={
                     "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                    "placeholder": "ADDRESS LINE 2",
+                    "placeholder": "АДРЕСА (РЯДОК 2)",
                 }
             ),
             "city": forms.TextInput(
                 attrs={
                     "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                    "placeholder": "CITY",
+                    "placeholder": "МІСТО",
                 }
             ),
             "country": forms.TextInput(
                 attrs={
                     "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                    "placeholder": "COUNTRY",
+                    "placeholder": "КРАЇНА",
                 }
             ),
             "province": forms.TextInput(
                 attrs={
                     "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                    "placeholder": "PROVINCE",
+                    "placeholder": "ОБЛАСТЬ",
                 }
             ),
             "postal_code": forms.TextInput(
                 attrs={
                     "class": "dotted-input w-full py-3 text-sm font-medium text-gray-900 placeholder-gray-500",
-                    "placeholder": "POSTAL CODE",
+                    "placeholder": "ПОШТОВИЙ ІНДЕКС",
                 }
             ),
         }

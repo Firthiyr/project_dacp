@@ -1,7 +1,7 @@
 {% extends base_template|default:'main/base.html' %}
 {% load static %}
 
-{% block title %}{{ product.name }} - Poseify{% endblock %}
+{% block title %}{{ product.name }} — FLUX{% endblock %}
 
 {% block content %}
 <div class="bg-gray-100 py-8 mb-12">
@@ -9,13 +9,13 @@
         <nav aria-label="breadcrumb">
             <ol class="flex space-x-2 text-sm text-gray-500 uppercase tracking-wider">
                 <li><a href="{% url 'main:index' %}" hx-get="{% url 'main:index' %}" hx-target="#main-content"
-                        hx-push-url="true" class="hover:text-primary transition-colors nav-link"> Home
+                        hx-push-url="true" class="hover:text-primary transition-colors nav-link"> Головна
                     </a>
                 </li>
                 <li><span>/</span></li>
                 <li><a href="{% url 'main:catalog_all' %}" hx-get="{% url 'main:catalog_all' %}"
                         hx-target="#main-content" hx-push-url="true"
-                        class="hover:text-primary transition-colors nav-link"> Catalog
+                        class="hover:text-primary transition-colors nav-link"> Каталог
                     </a>
                 </li>
                 <li><span>/</span></li>
@@ -78,15 +78,8 @@
                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     alt="{{ product.name }}">
                 {% else %}
-                <div class="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
+                <div class="w-full h-full flex items-center justify-center text-gray-400">Немає фото</div>
                 {% endif %}
-
-                <div class="absolute top-4 right-4">
-                    <button type="button"
-                        class="w-10 h-10 bg-white text-dark rounded-full shadow hover:bg-primary hover:text-white transition-colors flex items-center justify-center">
-                        <i class="fa-solid fa-expand"></i>
-                    </button>
-                </div>
             </div>
 
             {% if product.images.all and product.main_image %}
@@ -118,18 +111,18 @@
             <h1 class="text-4xl lg:text-5xl font-heading font-bold text-dark mb-4">{{ product.name }}</h1>
 
             <div class="flex items-center flex-wrap gap-4 mb-6 border-b border-gray-200 pb-6">
-                <span class="text-3xl font-bold text-dark">UAH{{ product.price }}</span>
+                <span class="text-3xl font-bold text-dark">{{ product.price }} грн</span>
 
                 <span id="stock-status-badge"
                     class="text-sm px-3 py-1 rounded-full font-medium {% if default_size and default_size.stock > 0 %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}"
                     :class="selectedStock > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-                    x-text="selectedStock > 0 ? 'In Stock' : 'Out of Stock'">
-                    {% if default_size and default_size.stock > 0 %}In Stock{% else %}Out of Stock{% endif %}
+                    x-text="selectedStock > 0 ? 'В наявності' : 'Немає в наявності'">
+                    {% if default_size and default_size.stock > 0 %}В наявності{% else %}Немає в наявності{% endif %}
                 </span>
 
                 <span id="stock-count" class="text-sm text-gray-500"
-                    x-text="selectedStock > 0 ? (selectedStock + ' available') : '0 available'">
-                    {% if default_size and default_size.stock > 0 %}{{ default_size.stock }} available{% else %}0 available{% endif %}
+                    x-text="selectedStock > 0 ? ('Доступно: ' + selectedStock + ' шт.') : '0 в наявності'">
+                    {% if default_size and default_size.stock > 0 %}Доступно: {{ default_size.stock }} шт.{% else %}0 в наявності{% endif %}
                 </span>
             </div>
 
@@ -139,7 +132,7 @@
 
             <div class="space-y-8">
                 <div>
-                    <h5 class="font-heading font-bold text-dark uppercase mb-3">Color</h5>
+                    <h5 class="font-heading font-bold text-dark uppercase mb-3">Колір</h5>
                     <div class="flex items-center space-x-2">
                         <span class="w-6 h-6 rounded-full border border-gray-300 shadow-sm"
                             style="background-color: {{ product.color_hex }};"
@@ -150,13 +143,12 @@
 
                 <div>
                     <div class="flex justify-between items-center mb-3">
-                        <h5 class="font-heading font-bold text-dark uppercase">Select Size</h5>
-                        <a href="#" class="text-xs text-gray-400 hover:text-primary underline">Size Guide</a>
+                        <h5 class="font-heading font-bold text-dark uppercase">Оберіть розмір</h5>
                     </div>
 
                     <div class="flex flex-wrap gap-3" id="size-container">
                         {% for ps in product_sizes %}
-                        <label class="cursor-pointer relative group" {% if ps.stock == 0 %}title="Out of Stock"{% endif %}>
+                        <label class="cursor-pointer relative group" {% if ps.stock == 0 %}title="Немає в наявності"{% endif %}>
                             <input type="radio"
                                 name="size_id"
                                 value="{{ ps.id }}"
@@ -181,10 +173,10 @@
                             {% endif %}
                         </label>
                         {% empty %}
-                        <p class="text-sm text-red-500">No sizes available.</p>
+                        <p class="text-sm text-red-500">Немає доступних розмірів.</p>
                         {% endfor %}
                     </div>
-                    <p id="size-error" class="text-red-500 text-sm mt-2 hidden">Please select a size first.</p>
+                    <p id="size-error" class="text-red-500 text-sm mt-2 hidden">Спочатку оберіть розмір.</p>
                 </div>
 
                 <div class="flex space-x-4 pt-4">
@@ -212,21 +204,16 @@
                         :class="(!selectedSizeId || selectedStock <= 0) ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-primary text-white hover:bg-dark'"
                         class="flex-1 h-12 font-bold uppercase tracking-wider transition-colors duration-300 flex items-center justify-center space-x-2 {% if not default_size or default_size.stock <= 0 %}bg-gray-300 text-gray-500 cursor-not-allowed{% else %}bg-primary text-white hover:bg-dark{% endif %}">
                         <i class="fa fa-shopping-cart"></i>
-                        <span x-text="selectedStock > 0 ? 'Add to Cart' : 'Out of Stock'">
-                            {% if default_size and default_size.stock > 0 %}Add to Cart{% else %}Out of Stock{% endif %}
+                        <span x-text="selectedStock > 0 ? 'Додати в кошик' : 'Немає в наявності'">
+                            {% if default_size and default_size.stock > 0 %}Додати в кошик{% else %}Немає в наявності{% endif %}
                         </span>
-                    </button>
-
-                    <button type="button"
-                        class="w-12 h-12 border border-gray-300 flex items-center justify-center text-gray-400 hover:text-red-500 hover:border-red-500 transition-colors">
-                        <i class="fa fa-heart"></i>
                     </button>
                 </div>
             </div>
 
             <div class="mt-8 pt-8 border-t border-gray-200 text-sm text-gray-500 space-y-2">
-                <p><span class="font-bold text-dark">SKU:</span> #POS-{{ product.id }}</p>
-                <p><span class="font-bold text-dark">Category:</span> {{ product.category.name }}</p>
+                <p><span class="font-bold text-dark">Артикул:</span> #FLUX-{{ product.id }}</p>
+                <p><span class="font-bold text-dark">Категорія:</span> {{ product.category.name }}</p>
             </div>
         </div>
     </div>
@@ -236,8 +223,8 @@
 <div class="bg-gray-50 py-24">
     <div class="container mx-auto px-4">
         <div class="text-center mb-16">
-            <h5 class="text-primary font-bold uppercase tracking-widest mb-2">You May Also Like</h5>
-            <h2 class="text-4xl font-heading font-bold text-dark uppercase">Related Products</h2>
+            <h5 class="text-primary font-bold uppercase tracking-widest mb-2">Вам також може сподобатися</h5>
+            <h2 class="text-4xl font-heading font-bold text-dark uppercase">Схожі товари</h2>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -248,13 +235,13 @@
                     <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                         src="{{ related.main_image.url }}" alt="{{ related.name }}">
                     {% else %}
-                    <div class="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
+                    <div class="w-full h-full flex items-center justify-center text-gray-400">Немає фото</div>
                     {% endif %}
                     <div
                         class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                         <a href="{% url 'main:product_detail' related.slug %}"
                             class="bg-white text-dark px-6 py-2 rounded-full font-bold text-sm hover:bg-primary hover:text-white transition-colors transform translate-y-4 group-hover:translate-y-0 duration-300">
-                            View Details
+                            Детальніше
                         </a>
                     </div>
                 </div>
@@ -263,7 +250,7 @@
                         <a href="{% url 'main:product_detail' related.slug %}"
                             class="hover:text-primary transition-colors">{{ related.name }}</a>
                     </h5>
-                    <p class="text-primary font-bold">${{ related.price }}</p>
+                    <p class="text-primary font-bold">{{ related.price }} грн</p>
                 </div>
             </div>
             {% endfor %}
@@ -283,7 +270,7 @@
         const selectedRadio = document.querySelector('input[name="size_id"]:checked')
 
         errorMsg.classList.add('hidden')
-        errorMsg.textContent = 'Please select a size first.'
+        errorMsg.textContent = 'Спочатку оберіть розмір.'
 
         if (!selectedRadio) {
             errorMsg.classList.remove('hidden')
@@ -292,7 +279,7 @@
 
         const maxStock = parseInt(selectedRadio.dataset.stock || '0', 10)
         if (maxStock <= 0) {
-            errorMsg.textContent = 'Selected size is out of stock.'
+            errorMsg.textContent = 'Обраного розміру немає в наявності.'
             errorMsg.classList.remove('hidden')
             return
         }
@@ -330,7 +317,7 @@
                     alert(data.error)
                 } else {
                     window.dispatchEvent(new CustomEvent('show-notification', {
-                        detail: data.message || "Added to cart!"
+                        detail: data.message || "Товар додано в кошик!"
                     }))
 
                     htmx.ajax('GET', cartModalUrl, {

@@ -6,7 +6,7 @@
                  class="h-full w-full object-cover object-center">
         {% else %}
             <div class="h-full w-full flex items-center justify-center text-gray-400 text-xs">
-                No Img
+                Немає фото
             </div>
         {% endif %}
     </div>
@@ -19,9 +19,9 @@
                         {{ item.product.name }}
                     </a>
                 </h3>
-                <p class="ml-4 font-bold text-dark">${{ item.total_price }}</p>
+                <p class="ml-4 font-bold text-dark whitespace-nowrap">{{ item.total_price }} грн</p>
             </div>
-            <p class="mt-1 text-sm text-gray-500">Size: {{ item.product_size.size.name }}</p>
+            <p class="mt-1 text-sm text-gray-500">Розмір: {{ item.product_size.size.name }}</p>
         </div>
         
         <div class="flex flex-1 items-end justify-between text-sm">
@@ -54,7 +54,7 @@
                     hx-post="{% url 'cart:remove_item' item.id %}"
                     hx-target="#cart-content"
                     hx-swap="innerHTML">
-                Remove
+                Видалити
             </button>
         </div>
     </div>

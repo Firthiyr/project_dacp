@@ -125,7 +125,7 @@ class UsersModelAndFormsTests(TestCase):
 
         empty_resp = self.client.get(reverse("users:profile"))
         self.assertEqual(empty_resp.status_code, 200)
-        self.assertContains(empty_resp, "haven't placed any orders yet")
+        self.assertContains(empty_resp, "Ви ще не робили замовлень")
 
         order = Order.objects.create(
             user=user,
@@ -139,9 +139,9 @@ class UsersModelAndFormsTests(TestCase):
 
         resp = self.client.get(reverse("users:profile"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, f"Order #{order.id}")
+        self.assertContains(resp, f"Замовлення #{order.id}")
         self.assertContains(resp, "Processing")
-        self.assertContains(resp, "$2500.00")
+        self.assertContains(resp, "2500,00 грн")
 
     def test_order_detail_displays_size_and_totals(self):
         user = CustomUser.objects.create_user(
@@ -180,6 +180,12 @@ class UsersModelAndFormsTests(TestCase):
         self.client.force_login(user)
         resp = self.client.get(reverse("users:order_detail", args=[order.id]))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Size: L | Qty: 2")
+        self.assertContains(resp, "Розмір: L | К-сть: 2")
         self.assertContains(resp, "Stripe")
-        self.assertContains(resp, "$2500.00")
+        self.assertContains(resp, "2500,00 грн")
+
+    def test_login_page_hides_forgot_password_stub(self):
+        resp = self.client.get(reverse("users:login"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, "Forgot your password")
+        self.assertNotContains(resp, "Poseify")
