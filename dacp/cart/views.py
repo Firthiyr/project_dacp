@@ -51,12 +51,21 @@ class AddToCartView(CartMixin, View):
                 status=400,
             )
 
-        # Логіка вbбору розміпу
+        # Логіка вибору розміру з блокуванням рядка для захисту від гонок (TOCTOU)
         size_id = form.cleaned_data.get("size_id")
         if size_id:
-            product_size = get_object_or_404(ProductSize, id=size_id, product=product)
+            product_size = get_object_or_404(
+                ProductSize.objects.select_for_update(),
+                id=size_id,
+                product=product,
+            )
         else:
-            product_size = product.product_sizes.filter(stock__gt=0).first()
+            product_size = (
+                product.product_sizes.select_for_update()
+                .filter(stock__gt=0)
+                .order_by("id")
+                .first()
+            )
             if not product_size:
                 return JsonResponse(
                     {"error": "No sizes available"},
@@ -127,9 +136,12 @@ class UpdateCartItemView(CartMixin, View):
         if quantity == 0:
             cart_item.delete()
         else:
-            if quantity > cart_item.product_size.stock:
+            product_size = ProductSize.objects.select_for_update().get(
+                id=cart_item.product_size_id
+            )
+            if quantity > product_size.stock:
                 return JsonResponse(
-                    {"error": f"Only {cart_item.product_size.stock} items available"},
+                    {"error": f"Only {product_size.stock} items available"},
                     status=400,
                 )
             cart_item.quantity = quantity
