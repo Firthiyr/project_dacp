@@ -22,13 +22,13 @@ class OrderForm(forms.Form):
         ),
     )
     email = forms.EmailField(
+        disabled=True,
         widget=forms.EmailInput(
             attrs={
-                "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black",
+                "class": "w-full px-4 py-3 border border-black rounded-none text-black placeholder-gray-500 focus:outline-none focus:border-black bg-gray-50",
                 "placeholder": "Email",
-                "readonly": "readonly",
             }
-        )
+        ),
     )
     company = forms.CharField(
         max_length=100,

@@ -1,4 +1,8 @@
+from decimal import Decimal
 from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
+from cart.models import Cart, CartItem
+from main.models import Category, Product, ProductSize, Size
 from .forms import CustomUserLoginForm
 from .models import CustomUser
 
@@ -53,3 +57,58 @@ class UsersModelAndFormsTests(TestCase):
         self.assertIsInstance(form.cleaned_data, dict)
         self.assertEqual(form.cleaned_data.get("username"), "login@example.com")
         self.assertEqual(form.get_user(), user)
+
+    def test_logout_rejects_get_and_accepts_post(self):
+        user = CustomUser.objects.create_user(
+            email="logout@example.com",
+            first_name="Test",
+            last_name="Logout",
+            password="StrongPassword123!",
+        )
+        self.client.force_login(user)
+
+        get_resp = self.client.get(reverse("users:logout"))
+        self.assertEqual(get_resp.status_code, 405)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.id)
+
+        post_resp = self.client.post(reverse("users:logout"))
+        self.assertEqual(post_resp.status_code, 302)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_guest_cart_is_preserved_after_login(self):
+        user = CustomUser.objects.create_user(
+            email="merge@example.com",
+            first_name="Test",
+            last_name="Merge",
+            password="StrongPassword123!",
+        )
+        category = Category.objects.create(name="Outerwear", slug="outerwear")
+        size = Size.objects.create(name="XL")
+        product = Product.objects.create(
+            name="Merge Coat",
+            category=category,
+            color="Black",
+            price=Decimal("2000.00"),
+            main_image="products/coat.jpg",
+        )
+        ps = ProductSize.objects.create(product=product, size=size, stock=5)
+
+        add_resp = self.client.post(
+            reverse("cart:add_to_cart", args=[product.slug]),
+            {"size_id": ps.id, "quantity": 2},
+        )
+        self.assertEqual(add_resp.status_code, 200)
+        old_key = self.client.session.session_key
+        self.assertEqual(Cart.objects.count(), 1)
+
+        login_resp = self.client.post(
+            reverse("users:login"),
+            {"username": "merge@example.com", "password": "StrongPassword123!"},
+        )
+        self.assertEqual(login_resp.status_code, 302)
+        new_key = self.client.session.session_key
+        self.assertNotEqual(old_key, new_key)
+        self.assertEqual(Cart.objects.count(), 1)
+        merged_cart = Cart.objects.get(session_key=new_key)
+        self.assertEqual(merged_cart.total_items, 2)
+        self.assertEqual(CartItem.objects.filter(cart=merged_cart).count(), 1)

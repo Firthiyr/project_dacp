@@ -1,8 +1,24 @@
+from decimal import Decimal, InvalidOperation
 from django.shortcuts import get_object_or_404
 from django.views.generic import TemplateView, DetailView
 from django.template.response import TemplateResponse
 from django.db.models import Q
 from .models import Category, Product, Size, Banner
+
+
+def _parse_price_param(value):
+    if value is None:
+        return None
+    cleaned = str(value).strip().replace(",", ".")
+    if not cleaned:
+        return None
+    try:
+        parsed = Decimal(cleaned)
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    if not parsed.is_finite() or parsed < 0:
+        return None
+    return parsed
 
 
 class IndexView(TemplateView):
@@ -93,10 +109,18 @@ class CatalogView(TemplateView):
 
         filter_params = {}
         for param, filter_func in self.FILTER_MAPPING.items():
-            value = self.request.GET.get(param)
-            if value:
-                products = filter_func(products, value).distinct()
-                filter_params[param] = value
+            raw_value = self.request.GET.get(param)
+            if raw_value:
+                if param in ("min_price", "max_price"):
+                    parsed_price = _parse_price_param(raw_value)
+                    if parsed_price is not None:
+                        products = filter_func(products, parsed_price).distinct()
+                        filter_params[param] = str(parsed_price)
+                    else:
+                        filter_params[param] = ""
+                else:
+                    products = filter_func(products, raw_value).distinct()
+                    filter_params[param] = raw_value
             else:
                 filter_params[param] = ""
 

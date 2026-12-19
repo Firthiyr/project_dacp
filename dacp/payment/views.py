@@ -219,8 +219,9 @@ def stripe_success(request):
 
     order = get_object_or_404(Order, id=order_id, user=request.user)
 
-    cart = CartMixin().get_cart(request)
-    cart.clear()
+    cart = CartMixin().get_cart(request, create=False)
+    if cart is not None:
+        cart.clear()
 
     context = {"order": order}
     if request.headers.get("HX-Request"):

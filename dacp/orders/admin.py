@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 from .models import Order, OrderItem
 
 
@@ -21,10 +21,11 @@ class OrderItemInline(admin.TabularInline):
     # Для відображення фото замовлених товарів у адмінці
     def image_preview(self, obj):
         if obj.product.main_image:
-            return mark_safe(
-                f'<img src="{obj.product.main_image.url}" style="max-height: 100px; "max-width: 100px; object-fit: cover;" />'
+            return format_html(
+                '<img src="{}" style="max-height: 100px; max-width: 100px; object-fit: cover;" />',
+                obj.product.main_image.url,
             )
-        return mark_safe('<span style="color: gray;"> No Image</span>')
+        return format_html('<span style="color: gray;">No Image</span>')
 
     image_preview.short_description = "Image"
 
@@ -32,7 +33,7 @@ class OrderItemInline(admin.TabularInline):
         try:
             return obj.get_total_price()
         except TypeError:
-            return mark_safe('<span style="color: red;">Invalid Data</span>')
+            return format_html('<span style="color: red;">Invalid Data</span>')
 
     get_total_price.short_description = "Total Price"
 

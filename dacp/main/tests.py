@@ -89,3 +89,29 @@ class MainModelsAndCatalogTests(TestCase):
         self.assertEqual(response_l.status_code, 200)
         self.assertContains(response_l, "Product Alpha")
         self.assertNotContains(response_l, "Product Beta")
+
+    def test_catalog_invalid_price_params_do_not_500(self):
+        response = self.client.get(
+            reverse("main:catalog_all"),
+            {"min_price": "abc", "max_price": "NaN"},
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_vary_hx_request_header_present(self):
+        resp_full = self.client.get(reverse("main:catalog_all"))
+        self.assertEqual(resp_full.status_code, 200)
+        self.assertIn("HX-Request", resp_full.headers.get("Vary", ""))
+
+        resp_htmx = self.client.get(
+            reverse("main:catalog_all"),
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(resp_htmx.status_code, 200)
+        self.assertIn("HX-Request", resp_htmx.headers.get("Vary", ""))
+
+    def test_product_color_hex_mapping_and_fallback(self):
+        p_brown = Product(color="коричневий")
+        self.assertEqual(p_brown.color_hex, "#78350F")
+
+        p_evil = Product(color="red; background: url(https://evil.example)")
+        self.assertEqual(p_evil.color_hex, "#9CA3AF")

@@ -1,9 +1,18 @@
 from decimal import Decimal
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.urls import reverse
 from main.models import Category, Product, ProductSize, Size
 from .models import Cart, CartItem
 
 
+TEST_SETTINGS = dict(
+    SECURE_SSL_REDIRECT=False,
+    SESSION_COOKIE_SECURE=False,
+    CSRF_COOKIE_SECURE=False,
+)
+
+
+@override_settings(**TEST_SETTINGS)
 class CartModelsTests(TestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Hats", slug="hats")
@@ -40,3 +49,24 @@ class CartModelsTests(TestCase):
             quantity=3,
         )
         self.assertEqual(self.cart.subtotal, Decimal("1050.00"))
+
+    def test_anonymous_browse_does_not_create_session_or_cart(self):
+        Cart.objects.all().delete()
+        for url in [
+            reverse("main:index"),
+            reverse("main:catalog_all"),
+            reverse("cart:cart_modal"),
+            reverse("cart:cart_count"),
+        ]:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertNotIn("sessionid", resp.cookies)
+        self.assertEqual(Cart.objects.count(), 0)
+
+        add_resp = self.client.post(
+            reverse("cart:add_to_cart", args=[self.product.slug]),
+            {"size_id": self.product_size.id, "quantity": 1},
+        )
+        self.assertEqual(add_resp.status_code, 200)
+        self.assertEqual(Cart.objects.count(), 1)
+        self.assertEqual(CartItem.objects.count(), 1)

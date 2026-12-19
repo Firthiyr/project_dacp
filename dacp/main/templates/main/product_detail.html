@@ -32,14 +32,20 @@
     </div>
 </div>
 
-<div class="container mx-auto px-4 pb-24" x-data="{ activeImage: '{{ product.main_image.url }}' }">
+<div class="container mx-auto px-4 pb-24"
+    data-main-image="{% if product.main_image %}{{ product.main_image.url }}{% endif %}"
+    x-data="{ activeImage: $el.dataset.mainImage || '' }">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
 
         <div class="space-y-4">
             <div class="relative overflow-hidden bg-gray-100 aspect-[3/4] group">
+                {% if product.main_image %}
                 <img :src="activeImage"
                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     alt="{{ product.name }}">
+                {% else %}
+                <div class="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
+                {% endif %}
 
                 <div class="absolute top-4 right-4">
                     <button
@@ -49,18 +55,22 @@
                 </div>
             </div>
 
-            {% if product.images.all %}
+            {% if product.images.all and product.main_image %}
             <div class="flex space-x-4 overflow-x-auto pb-2">
-                <button @click="activeImage = '{{ product.main_image.url }}'"
+                <button type="button"
+                    data-image-url="{{ product.main_image.url }}"
+                    @click="activeImage = $el.dataset.imageUrl"
                     class="w-24 aspect-[3/4] flex-shrink-0 border-2 transition-colors overflow-hidden"
-                    :class="activeImage === '{{ product.main_image.url }}' ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'">
+                    :class="activeImage === $el.dataset.imageUrl ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'">
                     <img src="{{ product.main_image.url }}" class="w-full h-full object-cover" alt="Main">
                 </button>
 
                 {% for img in product.images.all %}
-                <button @click="activeImage = '{{ img.image.url }}'"
+                <button type="button"
+                    data-image-url="{{ img.image.url }}"
+                    @click="activeImage = $el.dataset.imageUrl"
                     class="w-24 aspect-[3/4] flex-shrink-0 border-2 transition-colors overflow-hidden"
-                    :class="activeImage === '{{ img.image.url }}' ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'">
+                    :class="activeImage === $el.dataset.imageUrl ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'">
                     <img src="{{ img.image.url }}" class="w-full h-full object-cover" alt="View {{ forloop.counter }}">
                 </button>
                 {% endfor %}
@@ -90,7 +100,7 @@
                     <h5 class="font-heading font-bold text-dark uppercase mb-3">Color</h5>
                     <div class="flex items-center space-x-2">
                         <span class="w-6 h-6 rounded-full border border-gray-300 shadow-sm"
-                            style="background-color: {{ product.color|default:'gray' }};"
+                            style="background-color: {{ product.color_hex }};"
                             title="{{ product.color }}"></span>
                         <span class="text-gray-600">{{ product.color }}</span>
                     </div>
@@ -134,7 +144,10 @@
                             class="w-full h-12 border border-dark text-center font-bold focus:outline-none focus:bg-gray-50">
                     </div>
 
-                    <button type="button" onclick="addToCart()"
+                    <button type="button" id="add-to-cart-btn"
+                        data-add-url="{% url 'cart:add_to_cart' product.slug %}"
+                        data-cart-modal-url="{% url 'cart:cart_modal' %}"
+                        onclick="addToCart()"
                         class="flex-1 bg-primary text-white h-12 font-bold uppercase tracking-wider hover:bg-dark transition-colors duration-300 flex items-center justify-center space-x-2">
                         <i class="fa fa-shopping-cart"></i>
                         <span>Add to Cart</span>
@@ -193,7 +206,9 @@
 
 <script>
     function addToCart() {
-        const productSlug = '{{ product.slug }}'
+        const addBtn = document.getElementById('add-to-cart-btn')
+        const addUrl = addBtn ? addBtn.dataset.addUrl : ''
+        const cartModalUrl = addBtn ? addBtn.dataset.cartModalUrl : ''
         const quantityInput = document.getElementById('quantity')
         const errorMsg = document.getElementById('size-error')
 
@@ -206,27 +221,29 @@
         // Size selection check
         if (!selectedRadio) {
             errorMsg.classList.remove('hidden')
-            // Shaking animation to attract attention
             return
         }
 
         const sizeId = selectedRadio.value
         const quantity = quantityInput.value
+        const csrfToken = (typeof window.getCookie === 'function' ? window.getCookie('csrftoken') : null)
+            || document.querySelector('meta[name="csrf-token"]')?.content
+            || ''
 
         let formData = new FormData()
         formData.append('size_id', sizeId)
         formData.append('quantity', quantity)
 
-        fetch(`{% url 'cart:add_to_cart' product.slug %}`, {
+        fetch(addUrl, {
             method: 'POST',
             body: formData,
             headers: {
-                'X-CSRFToken': '{{ csrf_token }}',
+                'X-CSRFToken': csrfToken,
                 'HX-Request': 'true'
             }
         })
             .then(response => {
-                // If server has redirected (usually with HTMX),  follow it
+                // If server has redirected (usually with HTMX), follow it
                 if (response.redirected) {
                     window.location.href = response.url
                     return
@@ -234,6 +251,7 @@
                 return response.json()
             })
             .then(data => {
+                if (!data) return
                 if (data.error) {
                     // Showing an error
                     alert(data.error)
@@ -244,16 +262,13 @@
                     }))
 
                     // Refresh the contents of the basket via an HTMX request
-                    htmx.ajax('GET', '{% url "cart:cart_modal" %}', {
+                    htmx.ajax('GET', cartModalUrl, {
                         target: '#cart-content',
                         swap: 'innerHTML'
                     })
 
                     // Open the basket curtain
                     window.dispatchEvent(new CustomEvent('open-cart'))
-
-                    // Update the number on the basket (if the server has returned a new number)
-                    // (HTMX will do this itself via OOB, but just for safe)
                 }
             })
             .catch(error => {

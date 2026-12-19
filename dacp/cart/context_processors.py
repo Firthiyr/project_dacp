@@ -1,11 +1,13 @@
-from .models import Cart
+from decimal import Decimal
 
 
 def cart_processor(request):
-    if not request.session.session_key:
-        request.session.create()
-
-    cart, created = Cart.objects.get_or_create(session_key=request.session.session_key)
+    cart = getattr(request, "cart", None)
+    if cart is None:
+        return {
+            "cart_total_items": 0,
+            "cart_subtotal": Decimal("0.00"),
+        }
 
     return {
         "cart_total_items": cart.total_items,

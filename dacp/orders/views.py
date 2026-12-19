@@ -37,16 +37,8 @@ class CheckoutView(CartMixin, View):
         return render(request, "orders/checkout.html", context)
 
     def get(self, request):
-        cart = self.get_cart(request)
-        logger.debug(
-            "Checkout view: session_key=%s, cart_id=%s, total_items=%s, subtotal=%s",
-            request.session.session_key,
-            cart.id,
-            cart.total_items,
-            cart.subtotal,
-        )
-
-        if cart.total_items == 0:
+        cart = self.get_cart(request, create=False)
+        if not cart or cart.total_items == 0:
             logger.warning("Cart is empty, redirecting to cart page")
             if request.headers.get("HX-Request"):
                 return TemplateResponse(
@@ -59,17 +51,17 @@ class CheckoutView(CartMixin, View):
         return self._render_checkout(request, context)
 
     def post(self, request):
-        cart = self.get_cart(request)
+        cart = self.get_cart(request, create=False)
         payment_provider = request.POST.get("payment_provider")
         logger.debug(
             "Checkout POST: session_key=%s, cart_id=%s, total_items=%s, payment_provider=%s",
             request.session.session_key,
-            cart.id,
-            cart.total_items,
+            cart.id if cart else None,
+            cart.total_items if cart else 0,
             payment_provider,
         )
 
-        if cart.total_items == 0:
+        if not cart or cart.total_items == 0:
             logger.warning("Cart is empty, redirecting to cart page")
             if request.headers.get("HX-Request"):
                 return TemplateResponse(

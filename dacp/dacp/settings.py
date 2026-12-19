@@ -80,7 +80,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    # Ничже що було створено
+    # Нижче що було створено
+    "main.middleware.HTMXVaryMiddleware",
     "cart.middleware.CartMiddleware",
 ]
 
@@ -172,8 +173,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # Налаштування сесій та cookie-флагів безпеки
-SESSION_COOKIE_AGE = 86400  # Термін дії сесії - 1 день (86400 сек)
-SESSION_SAVE_EVERY_REQUEST = True  # Оновлення терміну дії сесії при кожному запиті але доп. навантаження на сервер
+SESSION_COOKIE_AGE = int(os.getenv("SESSION_COOKIE_AGE", str(60 * 60 * 24 * 14)))  # 14 днів
+SESSION_SAVE_EVERY_REQUEST = False
+ADMIN_URL = os.getenv("ADMIN_URL", "admin/").strip().lstrip("/")
+if not ADMIN_URL.endswith("/"):
+    ADMIN_URL += "/"
 SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", not DEBUG)
 CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", not DEBUG)
 SESSION_COOKIE_HTTPONLY = True

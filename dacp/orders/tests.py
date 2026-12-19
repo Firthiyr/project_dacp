@@ -1,11 +1,13 @@
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
+from django.contrib import admin
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from cart.models import Cart, CartItem
 from main.models import Category, Product, ProductSize, Size
 from payment.views import create_stripe_checkout_session
 from users.models import CustomUser
+from .admin import OrderItemInline
 from .models import Order, OrderItem
 
 
@@ -130,3 +132,48 @@ class CheckoutSecurityTests(TestCase):
         self.assertNotContains(response, "super_secret_internal_token_leak")
         self.assertContains(response, "Payment processing error")
         self.assertEqual(Order.objects.count(), 0)
+
+    # --- M-02: server-side email protection ---
+    @patch("orders.views.create_stripe_checkout_session")
+    def test_checkout_ignores_spoofed_email_from_post(self, mock_create):
+        mock_session = MagicMock()
+        mock_session.url = "https://checkout.stripe.com/c/pay/cs_test_email"
+        mock_create.return_value = mock_session
+
+        response = self.client.post(
+            reverse("orders:checkout"),
+            self._checkout_data(email="evil@spoof.example"),
+        )
+        self.assertEqual(response.status_code, 302)
+        order = Order.objects.get()
+        self.assertEqual(order.email, self.user.email)
+
+    # --- H-03: admin image_preview escapes HTML ---
+    def test_admin_image_preview_escapes_html(self):
+        evil_product = Product.objects.create(
+            name="Evil Img Product",
+            slug="evil-img-product",
+            category=self.category,
+            color="Black",
+            price=Decimal("100.00"),
+            main_image='products/a"><script>alert(1)</script>.jpg',
+        )
+        order = Order.objects.create(
+            user=self.user,
+            first_name="Test",
+            last_name="User",
+            email=self.user.email,
+            total_price=Decimal("100.00"),
+            payment_provider="stripe",
+        )
+        item = OrderItem.objects.create(
+            order=order,
+            product=evil_product,
+            size=self.product_size,
+            quantity=1,
+            price=Decimal("100.00"),
+        )
+        inline = OrderItemInline(Order, admin.site)
+        html = str(inline.image_preview(item))
+        self.assertNotIn("<script>", html)
+        self.assertNotIn('"max-width', html)
